@@ -83,3 +83,8 @@ See the verification report for measurements, platform coverage and outstanding 
 
 - Added an automatic low-memory mode for Windows PCs with up to 2 GiB of reported RAM and a manual setting for other PCs.
 - AirCursor now registers its full-screen workspace and active app panels with the Windows taskbar. F11 and switching to a Windows app return normal taskbar behavior.
+
+## Windows 2.3.2
+
+- Added optional full-screen startup at Windows sign-in.
+- Added **Switch to Windows** and **Ctrl+Alt+Shift+A** to move between the Windows desktop and the open AirCursor workspace.

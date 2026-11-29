@@ -32,7 +32,7 @@ from .settings import Settings
 from .scheduled import Scheduler
 from .surface import Shell
 from .taskbar import Taskbar
-from . import session
+from . import desktop_integration, session
 from .widgets import Workers, asset
 
 
@@ -52,6 +52,9 @@ class Desktop(QMainWindow):
         self.windows_away = False
         self.windows_suspended = False
         self.startup_pending = True
+        self.parked_panels = None
+        self.parked_active = None
+        self.workspace_hotkey = False
         self.background = False
         self.host = RemoteHost(Controller(backend()), self.receiver_changed.emit)
         self.host.ctl.speed = self.s.get("pointer_speed", 1.0)
@@ -90,6 +93,8 @@ class Desktop(QMainWindow):
         self.panel_restore_timer = QTimer(self, singleShot=True)
         self.panel_restore_timer.timeout.connect(self.restore_next_panel)
         self.panel_restore_queue = []
+        self.return_timer = QTimer(self, interval=0, singleShot=True)
+        self.return_timer.timeout.connect(self.restore_switched_panels)
         self.message.connect(self.notify)
         self.receiver_changed.connect(self.refresh_control)
         self.setWindowTitle("AirCursor · Safe Mode" if safe_mode else "AirCursor")
@@ -133,8 +138,8 @@ class Desktop(QMainWindow):
             self.startup_pending = False
             self.check_windows_session()
 
-    def start(self):
-        if not self.safe_mode and self.s.get("start_fullscreen", True):
+    def start(self, *, at_sign_in=False):
+        if not self.safe_mode and (at_sign_in or self.s.get("start_fullscreen", True)):
             self.showFullScreen()
         else:
             self.show()
@@ -143,6 +148,8 @@ class Desktop(QMainWindow):
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange:
             self.schedule_taskbar_sync()
+            if hasattr(self, "return_timer") and self.parked_panels is not None and not self.isMinimized():
+                self.return_timer.start()
 
     def schedule_taskbar_sync(self, *_):
         if hasattr(self, "taskbar_timer"):
@@ -205,6 +212,9 @@ class Desktop(QMainWindow):
     def nativeEvent(self, event_type, message):
         if os.name == "nt" and event_type == b"windows_generic_MSG" and hasattr(self, "security_timer"):
             msg = wintypes.MSG.from_address(int(message))
+            if msg.message == desktop_integration.HOTKEY_MESSAGE and msg.wParam == desktop_integration.HOTKEY_ID:
+                QTimer.singleShot(0, self, self.toggle_workspace)
+                return True, 0
             self.handle_session_message(msg.message, msg.wParam)
         return super().nativeEvent(event_type, message)
 
@@ -281,7 +291,10 @@ class Desktop(QMainWindow):
         self.refresh_hotspot_policy()
         self.profile(self.s.get("profile", "Balanced"), save=False)
         self.first_sample.start(1200 if self.low_memory else 150)
-        if not self.safe_mode and self.s.get("restore", True):
+        if self.parked_panels is not None:
+            if not self.isMinimized():
+                self.return_timer.start()
+        elif not self.safe_mode and self.s.get("restore", True):
             self.restore_panels()
         elif self.safe_mode:
             self.notify("Safe Mode is active. Saved windows and tabs will be available on a normal launch.")
@@ -311,11 +324,13 @@ class Desktop(QMainWindow):
         self.resume_panel_restore()
 
     def resume_panel_restore(self):
-        if not self.locked and not self.background and self.panel_restore_queue and not self.view.rootObject().property("overlay"):
+        if (not self.locked and not self.background and self.parked_panels is None
+                and self.panel_restore_queue and not self.view.rootObject().property("overlay")):
             self.panel_restore_timer.start(32)
 
     def restore_next_panel(self):
-        if self.locked or self.background or self.view.rootObject().property("overlay") or not self.panel_restore_queue:
+        if (self.locked or self.background or self.parked_panels is not None
+                or self.view.rootObject().property("overlay") or not self.panel_restore_queue):
             return
         name = self.panel_restore_queue.pop(0)
         if self.opened.get(name) == self.space:
@@ -420,6 +435,55 @@ class Desktop(QMainWindow):
         if self.isFullScreen():
             self.showNormal()
             self.shell.changed.emit()
+
+    def install_workspace_hotkey(self):
+        if os.name == "nt" and not self.safe_mode and not self.workspace_hotkey:
+            self.workspace_hotkey = desktop_integration.set_hotkey(int(self.winId()), True)
+        return self.workspace_hotkey
+
+    def switch_to_windows(self):
+        if self.locked or self.parked_panels is not None or QApplication.activeModalWidget() is not None:
+            return
+        self.view.rootObject().setProperty("overlay", "")
+        active = QApplication.activeWindow()
+        self.parked_panels = [
+            name for name, panel in self.panels.items()
+            if self.opened.get(name) == self.space and panel.isVisible() and not panel.isMinimized()
+        ]
+        self.parked_active = next((name for name in self.parked_panels if self.panels[name] is active), None)
+        self.panel_restore_timer.stop()
+        for name in self.parked_panels:
+            self.panels[name].hide()
+        self.showMinimized()
+        self.taskbar.update(set())
+
+    def restore_switched_panels(self):
+        if self.parked_panels is None or self.isMinimized() or self.locked:
+            return
+        names, self.parked_panels = self.parked_panels, None
+        active, self.parked_active = self.parked_active, None
+        for name in names:
+            self.panels[name].present(activate=False)
+        if active and QApplication.applicationState() == Qt.ApplicationState.ApplicationActive:
+            self.panels[active].present()
+        self.shell.changed.emit()
+        self.schedule_taskbar_sync()
+        self.resume_panel_restore()
+
+    def toggle_workspace(self):
+        if self.locked or self.windows_away or self.windows_suspended or not session.interactive_desktop():
+            return
+        if self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+            self.show()
+            self.raise_()
+            self.activateWindow()
+            self.return_timer.start()
+        elif QApplication.applicationState() == Qt.ApplicationState.ApplicationActive:
+            self.switch_to_windows()
+        else:
+            self.raise_()
+            self.activateWindow()
 
     def switch_space(self, n):
         if self.locked:
@@ -746,6 +810,10 @@ class Desktop(QMainWindow):
         self.layout_save_timer.stop()
         self.panel_restore_timer.stop()
         self.security_timer.stop()
+        self.return_timer.stop()
+        if self.workspace_hotkey:
+            desktop_integration.set_hotkey(int(self.winId()), False)
+            self.workspace_hotkey = False
         if hasattr(self, "taskbar_timer"):
             QApplication.instance().focusWindowChanged.disconnect(self.schedule_taskbar_sync)
             self.taskbar_timer.stop()
@@ -761,7 +829,7 @@ class Desktop(QMainWindow):
         QApplication.quit()
 
 
-def main(*, safe_mode=False):
+def main(*, safe_mode=False, at_sign_in=False):
     if QApplication.instance() is None:
         QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication.instance() or QApplication(sys.argv)
@@ -794,7 +862,11 @@ def main(*, safe_mode=False):
     app.styleHints().colorSchemeChanged.connect(lambda _: window.apply_style())
     if os.name == "nt":
         app.applicationStateChanged.connect(window.application_state)
-    window.start()
+    if os.name == "nt" and not safe_mode and not window.install_workspace_hotkey():
+        QTimer.singleShot(0, window, lambda: window.notify(
+            "Ctrl+Alt+Shift+A is unavailable. Use Switch to Windows and the AirCursor taskbar icon."
+        ))
+    window.start(at_sign_in=at_sign_in)
     if os.name == "nt":
         window.application_state(app.applicationState())
     return app.exec()

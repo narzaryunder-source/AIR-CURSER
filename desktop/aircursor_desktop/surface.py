@@ -360,6 +360,8 @@ class Shell(QObject):
             self.d.open_settings("Hotspot")
         elif cmd in ("next-space", "space:1", "space:2"):
             self.d.switch_space((3 - self.d.space) if cmd == "next-space" else int(cmd[-1]))
+        elif cmd == "switch-windows":
+            self.d.switch_to_windows()
         elif cmd == "exit-full":
             self.d.exit_desktop()
         elif cmd == "toggle-appearance":
@@ -413,6 +415,7 @@ class Shell(QObject):
             m.addSeparator()
             m.addAction("Exit desktop mode" if d.isFullScreen() else "Enter desktop mode", d.fullscreen)
         if name == "AirCursor":
+            m.addAction("Switch to Windows", d.switch_to_windows)
             if os.name == "nt":
                 m.addAction("Lock Windows", d.lock_windows)
             m.addAction("Quit AirCursor", d.close)

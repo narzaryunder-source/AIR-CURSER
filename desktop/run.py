@@ -132,4 +132,4 @@ if __name__ == "__main__":
                 None, f"AirCursor could not load its Windows runtime.\n{exc}", "AirCursor startup", 0x10
             )
         raise
-    sys.exit(main(safe_mode=safe_mode))
+    sys.exit(main(safe_mode=safe_mode, at_sign_in="--at-sign-in" in sys.argv))

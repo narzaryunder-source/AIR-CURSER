@@ -216,9 +216,8 @@ Item {
                 anchors.rightMargin: 11
                 height: 30
                 MenuItem {
-                    text: shell.fullscreen ? "Exit desktop" : ""
-                    visible: shell.fullscreen
-                    command: "exit-full"
+                    text: "Switch to Windows"
+                    command: "switch-windows"
                 }
                 MenuItem {
                     glyph: "battery"

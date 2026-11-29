@@ -405,7 +405,31 @@ class Preferences(QWidget):
             )
         )
         privacy.addStretch()
-        workspace.addWidget(label("Press F11 to switch between full screen and a window."))
+        if os.name == "nt":
+            from .desktop_integration import StartupShortcut
+
+            startup = StartupShortcut()
+            signin = QCheckBox("Start AirCursor at Windows sign-in")
+            signin.setEnabled(startup.template.is_file())
+            if signin.isEnabled():
+                try:
+                    signin.setChecked(startup.enabled())
+                except OSError as exc:
+                    signin.setEnabled(False)
+                    signin.setToolTip(str(exc))
+
+            def change_startup(enabled):
+                try:
+                    startup.set_enabled(enabled)
+                except OSError as exc:
+                    signin.blockSignals(True)
+                    signin.setChecked(not enabled)
+                    signin.blockSignals(False)
+                    desk.notify(f"Could not update Windows startup. {exc}")
+
+            signin.toggled.connect(change_startup)
+            workspace.addWidget(signin)
+        workspace.addWidget(label("Press F11 for windowed mode. Ctrl+Alt+Shift+A switches desktops."))
         workspace.addWidget(label(f"AirCursor for Windows · {VERSION}"))
         workspace.addStretch()
         windows = section("Windows", "Windows settings", "Launcher")

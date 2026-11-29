@@ -15,6 +15,18 @@ $app = Join-Path $program 'AirCursor.exe'
 $runtimeVersion = Join-Path $program 'runtime\aircursor_desktop\__init__.py'
 $shortcutDir = [Environment]::GetFolderPath('Programs')
 $safeShortcut = Join-Path $shortcutDir 'AirCursor (Safe Mode).lnk'
+$startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Start AirCursor at sign-in.lnk'
+$startupTemplate = Join-Path $program 'Start AirCursor at sign-in.lnk'
+$python = Join-Path $program 'runtime\python.exe'
+function Test-StartupOption($source) {
+    Push-Location (Join-Path $program 'runtime')
+    try {
+        & $python -B -c $source
+        if ($LASTEXITCODE) { throw 'The Startup shortcut operation failed.' }
+    } finally {
+        Pop-Location
+    }
+}
 $settings = Join-Path $env:APPDATA 'AirCursor\settings.json'
 $report = Join-Path $env:TEMP 'aircursor-selftest.txt'
 $versionFile = Join-Path $PSScriptRoot '..\aircursor_desktop\__init__.py'
@@ -90,6 +102,17 @@ if ($shortcut.TargetPath -ne $app -or $shortcut.Arguments -ne '--safe-mode') {
 $browserShortcut = Join-Path $shortcutDir 'Air Browser.lnk'
 $browserLink = (New-Object -ComObject WScript.Shell).CreateShortcut($browserShortcut)
 if ($browserLink.TargetPath -ne $app -or $browserLink.Arguments -ne '--browser') { throw 'Invalid browser shortcut.' }
+if (Test-Path $startup) { throw 'AirCursor started at sign-in without opt-in.' }
+Test-StartupOption 'from aircursor_desktop.desktop_integration import StartupShortcut; s = StartupShortcut(); s.set_enabled(True); assert s.enabled()'
+$link = (New-Object -ComObject WScript.Shell).CreateShortcut($startup)
+if ($link.TargetPath -ne $app -or $link.Arguments -ne '--at-sign-in') { throw 'Invalid startup shortcut.' }
+Test-StartupOption 'from aircursor_desktop.desktop_integration import StartupShortcut; s = StartupShortcut(); s.set_enabled(False); assert not s.enabled()'
+Test-StartupOption 'from aircursor_desktop.desktop_integration import StartupShortcut; StartupShortcut().set_enabled(True)'
+Assert-ExitCode $Installer '/S' 0
+$link = (New-Object -ComObject WScript.Shell).CreateShortcut($startup)
+if (-not (Test-Path $startup) -or $link.TargetPath -ne $app -or $link.Arguments -ne '--at-sign-in') {
+    throw 'Repair or upgrade did not retain the startup selection.'
+}
 While-WorkspaceReserved 'Local\AirCursor.Windows.Runtime' {
     Assert-ExitCode $app '--browser-smoke-test' 0
 }
@@ -118,10 +141,11 @@ if ($log[-1] -ne 'OK') { throw 'Installed application self-test failed.' }
 
 Copy-Item (Join-Path $program 'Uninstall.exe') $uninstaller -Force
 Assert-ExitCode $uninstaller $removeArgs 0
-if ((Test-Path $app) -or (Test-Path $runtimeVersion) -or (Test-Path $safeShortcut)) {
+if ((Test-Path $app) -or (Test-Path $runtimeVersion) -or (Test-Path $safeShortcut) -or (Test-Path $startup) -or (Test-Path $startupTemplate)) {
     throw 'Uninstall left the launcher, runtime or shortcut behind.'
 }
 if ((Get-FileHash $settings).Hash -ne $profileHash) { throw 'Uninstall changed the user profile.' }
 
 Add-Content $report "`nWindows $PreviousVersion upgrade, guarded update and removal, Safe Mode shortcut, and preserved user settings verified."
 Add-Content $report "Installed bytes before: $oldBytes. Installed bytes after: $newBytes."
+Add-Content $report "Verified the sign-in shortcut is opt-in, can be disabled, survives reinstall, and is removed on uninstall."
