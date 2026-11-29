@@ -152,8 +152,8 @@ def test_real_widget_paths_lock_and_exit(tmp_path, monkeypatch):
     app.processEvents()
 
 
-@pytest.mark.parametrize("fullscreen", [True, False])
-def test_normal_entry_point_opens_without_an_aircursor_password(tmp_path, fullscreen):
+@pytest.mark.parametrize("fullscreen,at_sign_in", [(True, False), (False, False), (False, True)])
+def test_normal_entry_point_opens_without_an_aircursor_password(tmp_path, fullscreen, at_sign_in):
     import subprocess
     import sys
     from pathlib import Path
@@ -163,14 +163,14 @@ def test_normal_entry_point_opens_without_an_aircursor_password(tmp_path, fullsc
 from PySide6.QtCore import QTimer
 from aircursor_desktop.ui import Desktop, main
 start = Desktop.start
-def opened(window):
-    start(window)
-    assert not window.locked and window.isFullScreen() is {fullscreen} and window.view.rootObject() is not None
+def opened(window, **options):
+    start(window, **options)
+    assert not window.locked and window.isFullScreen() is {fullscreen or at_sign_in} and window.view.rootObject() is not None
     window.exit_desktop()
     assert not window.isFullScreen()
     QTimer.singleShot(50, window.close)
 Desktop.start = opened
-raise SystemExit(main())
+raise SystemExit(main(at_sign_in={at_sign_in}))
 """
     env = {
         **os.environ,
