@@ -154,3 +154,44 @@ jobs:
           $report = Get-Content "$env:TEMP\aircursor-selftest.txt"
           $report
           if ($app.ExitCode -ne 0 -or $report[-1] -ne 'OK') { throw 'Installed runtime check failed' }
+
+  demonstration:
+    name: Record installed Air macOS on a Windows desktop
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_package_lifecycle
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 14
+    env:
+      AIRCURSOR_APPROVE_LIFECYCLE: '1'
+      AIRCURSOR_GAME_REV: 478b6ec346e3787f589e4af751378d06ded4cbbc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-windows
+          path: installer
+      - name: Install the verified build and prepare desktop capture
+        shell: pwsh
+        run: |
+          $setup = Start-Process installer/AirCursor-Windows.exe -ArgumentList '/S' -PassThru -Wait
+          if ($setup.ExitCode) { throw "Installer returned $($setup.ExitCode)" }
+          if (-not (Get-Command ffprobe -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE) { throw 'Could not install FFmpeg' }
+          }
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $game = Join-Path $env:RUNNER_TEMP '2048'
+          git clone --quiet https://github.com/gabrielecirulli/2048.git $game
+          if ($LASTEXITCODE) { throw 'Could not fetch the upstream game' }
+          git -C $game checkout --detach $env:AIRCURSOR_GAME_REV
+          if ($LASTEXITCODE) { throw 'Could not verify game revision' }
+          "AIRCURSOR_GAME_DIR=$game" >> $env:GITHUB_ENV
+      - name: Record a real-time native desktop session
+        run: python desktop/tools/record_windows_demo.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-demo
+          path: |
+            desktop/dist/Air-macOS-Demo.mp4
+            desktop/dist/demo-verification.json
+          if-no-files-found: error
