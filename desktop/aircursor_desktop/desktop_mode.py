@@ -91,6 +91,7 @@ class DesktopMode(QObject):
         self.last_ack = 0.0
         self.secondary = {}
         self.process = QProcess(self)
+        self.process.started.connect(self.disarm_if_cancelled)
         self.process.readyReadStandardOutput.connect(self.read_messages)
         self.process.finished.connect(self.watchdog_stopped)
         self.process.errorOccurred.connect(self.watchdog_stopped)
@@ -116,6 +117,10 @@ class DesktopMode(QObject):
         self.requested = True
         self.timeout.start()
         self.process.start(executable or str(packaged), [])
+
+    def disarm_if_cancelled(self):
+        if not self.requested and not self.enabled:
+            self.process.write(b"Q")
 
     def read_messages(self):
         for code in bytes(self.process.readAllStandardOutput()):

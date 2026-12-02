@@ -58,6 +58,7 @@ class Desktop(QMainWindow):
         self.desktop_mode = None
         self.resume_desktop_mode = False
         self.background = False
+        self.clock_minute = None
         self.host = RemoteHost(Controller(backend()), self.receiver_changed.emit)
         self.host.ctl.speed = self.s.get("pointer_speed", 1.0)
         self.host.ctl.natural_scroll = self.s.get("natural_scroll", True)
@@ -355,7 +356,7 @@ class Desktop(QMainWindow):
         self.resume_panel_restore()
 
     def effects(self):
-        return not (self.safe_mode or self.low_memory) and PROFILES.get(self.s.get("profile"), PROFILES["Balanced"])[1]
+        return not (self.safe_mode or self.low_memory or self.background) and PROFILES.get(self.s.get("profile"), PROFILES["Balanced"])[1]
 
     def preference(self, key, value):
         updates = {key: value}
@@ -410,9 +411,10 @@ class Desktop(QMainWindow):
             self.shell.feedback.emit(message)
             self.shell.changed.emit()
 
-    def refresh_control(self):
+    def refresh_control(self, *, update_shell=True):
         if not self.locked and not self.background:
-            self.shell.changed.emit()
+            if update_shell:
+                self.shell.changed.emit()
             panel = self.panels.get("Settings")
             if panel and panel.isVisible() and not panel.isMinimized():
                 panel.content.controls.refresh()
@@ -581,6 +583,9 @@ class Desktop(QMainWindow):
         if self.locked:
             return
         self.timer.start(self.refresh_interval())
+        for panel in self.panels.values():
+            panel.update_effects()
+        self.shell.changed.emit()
         if background:
             self.panel_restore_timer.stop()
         else:
@@ -614,13 +619,14 @@ class Desktop(QMainWindow):
                 cpu_text = f"{max(0, min(1, 1 - idle_cpu / elapsed_cpu)):.0%}"
         self.cpu_sample = current_cpu
         battery_text = f"{battery.percent:.0f}%" if battery else "Unavailable"
+        previous_battery = self.battery
         self.battery = battery_text if battery else ""
         rates = self.observe_traffic(io, t)
         self.metrics_text = (
             f"CPU {cpu_text} · RAM {ram.used / 2**30:.1f} / {ram.total / 2**30:.1f} GiB\n"
             f"Disk free {disk.free / 2**30:.1f} GiB · Battery {battery_text}" + rates
         )
-        self.refresh_control()
+        self.refresh_control(update_shell=previous_battery != self.battery)
 
     def observe_traffic(self, io, t):
         rates = ""
@@ -659,7 +665,9 @@ class Desktop(QMainWindow):
         return wifi + state + latency
 
     def tick(self):
-        if not self.background:
+        minute = int(time.time()) // 60
+        if not self.background and minute != self.clock_minute:
+            self.clock_minute = minute
             self.shell.changed.emit()
         if self.locked:
             return
@@ -685,9 +693,9 @@ class Desktop(QMainWindow):
             def done(result):
                 self.net_pending = False
                 self.last_net = time.monotonic()
+                changed = result != self.network_text
                 self.network_text = result
-                if not self.locked:
-                    self.refresh_control()
+                self.refresh_control(update_shell=changed)
 
             self.work.run(self.sample_network_status, done, done)
         if (
