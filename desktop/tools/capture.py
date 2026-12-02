@@ -68,6 +68,10 @@ def main():
             if name == "Settings":
                 pane.select_page("Hotspot")
                 grab("hotspot-settings.jpg")
+            if name == "Files":
+                d.show_overlay("overview")
+                grab("overview.jpg")
+                d.view.rootObject().setProperty("overlay", "")
             d.panels[name].close()
             QTest.qWait(240)
         for mode, file in [("quick", "control-center"), ("spotlight", "spotlight")]:
@@ -77,6 +81,14 @@ def main():
         d.preference("appearance", "Dark")
         d.show_overlay("quick")
         grab("control-center-dark.jpg")
+        d.view.rootObject().setProperty("overlay", "")
+        d.suspend_workspace()
+        grab("lock-view.jpg")
+        d.check_windows_session()
+        d.preference("low_memory", True)
+        grab("workspace-low-memory.png")
+        d.show_overlay("quick")
+        grab("control-center-low-memory.jpg")
         d.view.rootObject().setProperty("overlay", "")
         d.exit_desktop()
         d.resize(1366, 768)

@@ -51,3 +51,15 @@ Brand artwork from Simple Icons 16.38.1. Shapes are shown as locally bundled PNG
 | KeePassXC | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/keepassxc.svg) |
 | Tailscale | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/tailscale.svg) |
 | Transmission | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/transmission.svg) |
+| anthropic | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/anthropic.svg) |
+| itchdotio | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/itchdotio.svg) |
+| telegram | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/telegram.svg) |
+| signal | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/signal.svg) |
+| element | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/element.svg) |
+| duckduckgo | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/duckduckgo.svg) |
+| jellyfin | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/jellyfin.svg) |
+| plex | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/plex.svg) |
+| cloudflare | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/cloudflare.svg) |
+| rust | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/rust.svg) |
+| cmake | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/cmake.svg) |
+| yarn | [Artwork](https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/yarn.svg) |

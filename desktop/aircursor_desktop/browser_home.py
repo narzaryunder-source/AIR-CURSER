@@ -33,11 +33,15 @@ class NewTab(QWidget):
         self.private = private
         layout = QVBoxLayout(self)
         layout.setContentsMargins(30, 18, 30, 24)
-        layout.addStretch(2)
+        layout.addStretch(3)
         group = QFrame()
-        group.setMaximumWidth(540)
+        group.setObjectName("startPageCard")
+        group.setMaximumWidth(550)
+        group.setStyleSheet("QFrame#startPageCard {background:rgba(14,32,49,196);"
+                            "border:1px solid rgba(215,235,247,112);border-radius:22px}")
         box = QVBoxLayout(group)
-        box.setSpacing(13)
+        box.setContentsMargins(26, 22, 26, 23)
+        box.setSpacing(12)
         mark = QLabel()
         mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         mark.setPixmap(icon("Air Browser").pixmap(54, 54))
@@ -55,7 +59,11 @@ class NewTab(QWidget):
         )
         self.search.returnPressed.connect(lambda: self.navigate.emit(self.search.text()))
         box.addWidget(self.search)
+        caption = label("Favorites" if not private else "Quick links")
+        caption.setStyleSheet("color:#d9e9f1;font-weight:600;font-size:12px")
+        box.addWidget(caption)
         links = QHBoxLayout()
+        links.setSpacing(8)
         urls = bookmarks[:3] if not private else []
         if not urls:
             urls = ["https://www.wikipedia.org/", "https://duckduckgo.com/", "https://github.com/"]
@@ -64,8 +72,11 @@ class NewTab(QWidget):
         for url in urls:
             host = urlsplit(url).hostname or url
             link = button(host.removeprefix("www."), lambda u=url: self.navigate.emit(u))
+            link.setMinimumHeight(37)
             link.setStyleSheet(
-                "background:rgba(27,49,63,175);color:white;border:1px solid rgba(230,246,255,88);border-radius:10px;padding:5px 10px"
+                "QPushButton {background:rgba(61,91,112,188);color:white;"
+                "border:1px solid rgba(230,246,255,88);border-radius:9px;padding:5px 10px}"
+                "QPushButton:hover {background:#4b708c}"
             )
             links.addWidget(link)
         box.addLayout(links)

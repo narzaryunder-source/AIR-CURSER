@@ -15,7 +15,7 @@ Item {
     property string overlay: ""
     onOverlayChanged: shell.cover(overlay)
     property string notice: ""
-    property int dockSize: Math.min(59, Math.max(35, Math.floor((width - 115) / Math.max(9, shell.dock.length))))
+    property int dockSize: Math.min(51, Math.max(32, Math.floor((width - 115) / Math.max(9, shell.dock.length))))
     property string family: Qt.platform.os === "windows" ? "Segoe UI Variable" : "DejaVu Sans"
     function showOverlay(name) {
         overlay = overlay === name ? "" : name;
@@ -169,11 +169,11 @@ Item {
             gradient: Gradient {
                 GradientStop {
                     position: 0
-                    color: "#4c101d29"
+                    color: "#49101825"
                 }
                 GradientStop {
                     position: 1
-                    color: "#29121c27"
+                    color: "#14121a29"
                 }
             }
             Row {
@@ -319,11 +319,11 @@ Item {
             objectName: "workspaceDock"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 9
+            anchors.bottomMargin: 13
             property real mouseX: dockHover.point.position.x
             property bool active: dockHover.hovered && root.overlay === ""
             width: dockRow.width + 22
-            height: root.dockSize + 19
+            height: root.dockSize + 17
             Glass {
                 anchors.fill: parent
                 desktop: root
@@ -339,7 +339,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 5
-                spacing: 4
+                spacing: 5
                 Repeater {
                     model: shell.dock
                     delegate: Item {
@@ -509,19 +509,23 @@ Item {
                     height: 1
                     color: root.dark ? "#4098a8b7" : "#308297a5"
                 }
-                Info {
-                    text: query.text ? "Results" : "Applications"
-                    color: root.sub
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    leftPadding: 8
-                }
                 ListView {
                     id: results
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
                     model: shell.results
+                    section.property: "group"
+                    section.delegate: Info {
+                        required property string section
+                        width: results.width
+                        height: 21
+                        text: section
+                        color: root.sub
+                        font.weight: Font.DemiBold
+                        font.pixelSize: 11
+                        leftPadding: 9
+                    }
                     currentIndex: 0
                     spacing: 2
                     delegate: Rectangle {
@@ -624,7 +628,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.preferredWidth: 135
-                            radius: 15
+                            radius: 12
                             color: b.containsMouse ? "#558bc5e2" : (root.dark ? "#402b4051" : "#75ffffff")
                             Column {
                                 anchors.left: parent.left

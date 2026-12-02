@@ -86,6 +86,7 @@ class Browser(QWidget):
         layout.setContentsMargins(12, 7, 12, 10)
         self.address = QLineEdit()
         self.address.setPlaceholderText("Search or enter a web address")
+        self.address.setMinimumHeight(32)
         self.address.returnPressed.connect(lambda: self.navigate(self.current(), self.address.text()))
         more = button("⋯", self.menu, "Browser menu")
         self.more = more
@@ -552,6 +553,11 @@ class Browser(QWidget):
         m.addAction("Bookmarks", lambda: self.choose("Bookmarks", self.s.get("bookmarks", [])))
         m.addAction("History", lambda: self.choose("History", self.history()))
         m.addAction("Downloads", self.show_downloads)
+        current = self.current()
+        private = (isinstance(current, NewTab) and current.private) or (
+            isinstance(current, self._view_type) and current.page().profile().isOffTheRecord()
+        )
+        m.addAction("Extensions…", self.manage_extensions).setEnabled(not private)
         memory_saver = m.addAction("Memory Saver · reload long-idle tabs when selected")
         memory_saver.setCheckable(True)
         memory_saver.setChecked(self.s.get("browser_memory_saver", False))
@@ -562,6 +568,11 @@ class Browser(QWidget):
         ).setEnabled(active)
         m.addAction("Developer tools", self.devtools).setEnabled(active)
         m.exec(self.more.mapToGlobal(self.more.rect().bottomLeft()))
+
+    def manage_extensions(self):
+        from .browser_extensions import show_extensions
+
+        show_extensions(self)
 
     def bookmark(self):
         url = self.current().url().toString()

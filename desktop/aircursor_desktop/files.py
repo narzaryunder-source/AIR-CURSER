@@ -256,11 +256,12 @@ class Files(QWidget):
         self.update_places()
         self.places.itemClicked.connect(lambda entry: self.go(Path(entry.data(Qt.ItemDataRole.UserRole))))
         self.action = button("Actions  ▾", self.actions)
+        self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         left.addWidget(button("Add favorite", self.favorite))
         row(
             layout,
-            button("New tab", lambda: self.add(self.tabs.currentWidget().path)),
-            button("Open folder…", self.choose),
+            button("+ Tab", lambda: self.add(self.tabs.currentWidget().path), "Open current folder in a new tab"),
+            button("Go to folder…", self.choose),
             self.action,
             button("Open in Explorer", lambda: open_path(self, self.tabs.currentWidget().path)),
         )

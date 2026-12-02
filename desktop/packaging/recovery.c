@@ -48,7 +48,7 @@ int main(void)
     HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
     ULONGLONG last, check, returning = 0;
     MSG message;
-    BOOL armed = FALSE;
+    BOOL armed = FALSE, paused = FALSE;
     DWORD available;
     if (!parent)
         return 1;
@@ -75,7 +75,7 @@ int main(void)
         }
         check = now;
         while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
-            if (message.message == WM_HOTKEY && message.wParam == HOTKEY && armed && !returning) {
+            if (message.message == WM_HOTKEY && message.wParam == HOTKEY && !paused && !returning) {
                 reply('E');
                 returning = now;
             }
@@ -92,10 +92,12 @@ int main(void)
                     goto done;
                 if (bytes[i] == 'P') {
                     armed = FALSE;
+                    paused = TRUE;
                     returning = 0;
                 }
                 if (bytes[i] == 'H') {
                     armed = TRUE;
+                    paused = FALSE;
                     last = now;
                     if (!reply('A'))
                         goto done;

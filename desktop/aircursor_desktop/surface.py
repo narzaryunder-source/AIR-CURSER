@@ -292,38 +292,46 @@ class Shell(QObject):
         q = query.casefold().strip()
         results = []
 
+        group = "Quick action"
+
         def add(label, kind, target, art="Files"):
-            results.append(dict(label=label, kind=kind, target=target, art=self.art(art)))
+            results.append(dict(label=label, kind=kind, target=target, art=self.art(art), group=group))
 
         result = calculate(q)
         if result is not None:
             add("= " + result, "Copy result", "copy:" + result, "Launcher")
+        group = "AirCursor apps"
         for name in ICONS:
             if name != "Launcher" and q in name.casefold():
                 add(name, "Application", name, name)
         from .control import SYSTEM
 
+        group = "Settings"
         if q:
             for name, uri in SYSTEM.items():
                 if q in name.casefold():
                     add(name, "Windows settings", "settings:" + uri, "Settings")
+        group = "Windows apps"
         for name, path in self.index:
             if len(results) >= 60:
                 break
             if q in name.casefold():
                 add(name, "Windows application" if path.startswith("startapp:") else "Windows shortcut", path)
+        group = "Files and folders"
         if os.name == "nt" and 2 <= len(query.strip()) <= 100:
             if self.file_query == query.strip():
                 for title, path in self.file_results:
                     add(title, str(Path(path).parent), path)
             elif not self.file_pending:
                 self.file_timer.start()
+        group = "Browser history"
         if q and self.d.s.get("browser_history_enabled", False):
             panel = self.d.panels.get("Air Browser")
             history = panel.content.history() if panel else self.d.s.get("browser_history", [])
             for url in history:
                 if q in url.casefold() and len(results) < 60:
                     add(url, "Browser history", "web:" + url, "Air Browser")
+        group = "More results"
         if q:
             add("Search Windows for “" + query + "”", "Files and folders", "find:" + query)
         self.found = results
