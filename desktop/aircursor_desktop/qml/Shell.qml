@@ -216,7 +216,7 @@ Item {
                 anchors.rightMargin: 11
                 height: 30
                 MenuItem {
-                    text: "Switch to Windows"
+                    text: "Return to Windows"
                     command: "switch-windows"
                 }
                 MenuItem {

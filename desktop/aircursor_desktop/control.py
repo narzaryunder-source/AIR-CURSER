@@ -408,6 +408,11 @@ class Preferences(QWidget):
         if os.name == "nt":
             from .desktop_integration import StartupShortcut
 
+            if not desk.safe_mode:
+                row(workspace, button("Enable Air macOS", desk.enable_desktop_mode),
+                    button("Return to Windows", desk.switch_to_windows)).addStretch()
+                hint = label("Emergency return: Ctrl+Alt+Shift+Backspace")
+                workspace.addWidget(hint)
             startup = StartupShortcut()
             signin = QCheckBox("Start AirCursor at Windows sign-in")
             signin.setEnabled(startup.template.is_file())

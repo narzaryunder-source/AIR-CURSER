@@ -39,7 +39,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=DESKTOP / "build/cache")
     parser.add_argument("--nsis", default="makensis")
+    parser.add_argument("--recovery", type=Path, default=DESKTOP / "build/AirCursor-Recovery.exe")
     args = parser.parse_args()
+    if not args.recovery.is_file():
+        parser.error("Build AirCursor Recovery with packaging/build_recovery.ps1 or pass its x64 executable.")
+
     cache = args.cache.resolve()
     cache.mkdir(parents=True, exist_ok=True)
     embedded = cache / f"python-{PYTHON}-embed-amd64.zip"
@@ -112,6 +116,7 @@ def main():
     output.mkdir(exist_ok=True)
     ico = DESKTOP / "assets/aircursor.ico"
     compile_nsis(args.nsis, "launcher.nsi", OUTPUT=stage / "AirCursor.exe", BRANDICON=ico)
+    shutil.copy2(args.recovery, stage / "AirCursor-Recovery.exe")
     files = sorted(stage.rglob("*"), key=lambda p: len(p.parts), reverse=True)
     uninstall = stage.parent / "uninstall-files.nsh"
     lines = [f'{"RMDir" if file.is_dir() else "Delete"} {nsis_path(file.relative_to(stage))}' for file in files]

@@ -1,3 +1,3 @@
 """AirCursor for Windows, a workspace with companion-phone controls."""
 
-VERSION = "2.3.2"
+VERSION = "2.4.0"

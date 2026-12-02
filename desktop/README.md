@@ -87,6 +87,7 @@ $env:AIRCURSOR_TEST_WEBENGINE = "1"
 .\.venv\Scripts\python -m pytest -q tests
 .\.venv\Scripts\python run.py --self-test
 Get-Content "$env:TEMP\aircursor-selftest.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -File packaging/build_recovery.ps1
 .\.venv\Scripts\python packaging/build.py --nsis "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
 ```
 

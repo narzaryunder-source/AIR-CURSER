@@ -415,7 +415,7 @@ class Shell(QObject):
             m.addSeparator()
             m.addAction("Exit desktop mode" if d.isFullScreen() else "Enter desktop mode", d.fullscreen)
         if name == "AirCursor":
-            m.addAction("Switch to Windows", d.switch_to_windows)
+            m.addAction("Return to Windows", d.switch_to_windows)
             if os.name == "nt":
                 m.addAction("Lock Windows", d.lock_windows)
             m.addAction("Quit AirCursor", d.close)

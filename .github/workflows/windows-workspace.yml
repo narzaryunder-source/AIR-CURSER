@@ -36,6 +36,9 @@ jobs:
         env:
           AIRCURSOR_APPROVE_LIFECYCLE: '1'
         run: python desktop/tools/verify_winget.py
+      - name: Compile the independent Windows watchdog
+        shell: pwsh
+        run: ./desktop/packaging/build_recovery.ps1
       - name: Build the Windows x64 installer
         shell: pwsh
         run: |
@@ -75,12 +78,12 @@ jobs:
             python desktop/tools/compare_low_memory.py $mode | Tee-Object -FilePath desktop/dist/low-memory.jsonl -Append
             if ($LASTEXITCODE) { throw 'Low-memory benchmark failed' }
           }
-          git fetch --depth=1 origin refs/tags/windows-v2.2.2
-          if ($LASTEXITCODE) { throw 'Could not fetch the Windows 2.2.2 baseline' }
+          git fetch --depth=1 origin refs/tags/windows-v2.3.1
+          if ($LASTEXITCODE) { throw 'Could not fetch the Windows 2.3.1 baseline' }
           git worktree add --detach "$env:RUNNER_TEMP/aircursor-baseline" FETCH_HEAD
           if ($LASTEXITCODE) { throw 'Could not check out the benchmark baseline' }
           foreach ($mode in @('startup', 'receiver', 'policy', 'association', 'dock', 'materials', 'tabs', 'workspace', 'store', 'catalog', 'settings_write', 'ai_reply', 'photo_export')) {
-            python desktop/tools/benchmark.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/benchmarks-v2.2.2.jsonl -Append
+            python desktop/tools/benchmark.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/benchmarks-v2.3.1.jsonl -Append
             if ($LASTEXITCODE) { throw "Baseline benchmark failed for $mode" }
             python desktop/tools/benchmark.py $mode | Tee-Object -FilePath desktop/dist/benchmarks.jsonl -Append
             if ($LASTEXITCODE) { throw "Benchmark failed for $mode" }
@@ -102,7 +105,7 @@ jobs:
             desktop/dist/desktop-switching.txt
             desktop/dist/aircursor-selftest.txt
             desktop/dist/benchmarks.jsonl
-            desktop/dist/benchmarks-v2.2.2.jsonl
+            desktop/dist/benchmarks-v2.3.1.jsonl
 
 
   compatibility:

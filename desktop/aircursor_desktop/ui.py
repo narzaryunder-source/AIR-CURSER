@@ -55,6 +55,7 @@ class Desktop(QMainWindow):
         self.parked_panels = None
         self.parked_active = None
         self.workspace_hotkey = False
+        self.desktop_mode = None
         self.background = False
         self.host = RemoteHost(Controller(backend()), self.receiver_changed.emit)
         self.host.ctl.speed = self.s.get("pointer_speed", 1.0)
@@ -173,6 +174,11 @@ class Desktop(QMainWindow):
             }
             windows.add(int(active.winId()))
         self.taskbar.update(windows)
+        if self.desktop_mode and self.desktop_mode.enabled:
+            if self.isMinimized():
+                self.desktop_mode.remove_surfaces()
+            else:
+                self.desktop_mode.sync_surfaces()
 
     def check_windows_session(self):
         if self.startup_pending:
@@ -242,6 +248,8 @@ class Desktop(QMainWindow):
             return
         self.host.paused = True
         self.locked = True
+        if self.desktop_mode:
+            self.desktop_mode.pause()
         self.schedule_taskbar_sync()
         self.cpu_sample = None
         self.ai_tasks.activate(False)
@@ -274,6 +282,8 @@ class Desktop(QMainWindow):
     def workspace(self):
         self.locked = False
         self.schedule_taskbar_sync()
+        if self.desktop_mode:
+            self.desktop_mode.resume()
         self.host.paused = not self.session_watching and os.name == "nt"
         self.shell.lockedChanged.emit()
         self.ai_tasks.activate(not self.safe_mode)
@@ -427,23 +437,46 @@ class Desktop(QMainWindow):
         self.shell.appsChanged.emit()
 
     def fullscreen(self):
-        if not self.locked:
-            (self.showNormal if self.isFullScreen() else self.showFullScreen)()
+        if self.locked:
+            return
+        if self.isFullScreen():
+            self.exit_desktop()
+        else:
+            self.showFullScreen()
             self.shell.changed.emit()
 
     def exit_desktop(self):
+        if self.desktop_mode:
+            self.desktop_mode.stop()
         if self.isFullScreen():
             self.showNormal()
             self.shell.changed.emit()
+
+    def enable_desktop_mode(self):
+        if self.locked or self.safe_mode or os.name != "nt":
+            return
+        if self.desktop_mode is None:
+            from .desktop_mode import DesktopMode
+
+            self.desktop_mode = DesktopMode(self)
+        self.desktop_mode.enable()
 
     def install_workspace_hotkey(self):
         if os.name == "nt" and not self.safe_mode and not self.workspace_hotkey:
             self.workspace_hotkey = desktop_integration.set_hotkey(int(self.winId()), True)
         return self.workspace_hotkey
 
-    def switch_to_windows(self):
-        if self.locked or self.parked_panels is not None or QApplication.activeModalWidget() is not None:
+    def switch_to_windows(self, *, emergency=False):
+        if self.parked_panels is not None:
+            if self.desktop_mode:
+                self.desktop_mode.stop()
             return
+        if not emergency and (self.locked or QApplication.activeModalWidget() is not None):
+            return
+        if self.desktop_mode:
+            self.desktop_mode.stop()
+        if emergency:
+            self.dismiss_dialogs()
         self.view.rootObject().setProperty("overlay", "")
         active = QApplication.activeWindow()
         self.parked_panels = [
@@ -811,6 +844,8 @@ class Desktop(QMainWindow):
         self.panel_restore_timer.stop()
         self.security_timer.stop()
         self.return_timer.stop()
+        if self.desktop_mode:
+            self.desktop_mode.stop()
         if self.workspace_hotkey:
             desktop_integration.set_hotkey(int(self.winId()), False)
             self.workspace_hotkey = False
