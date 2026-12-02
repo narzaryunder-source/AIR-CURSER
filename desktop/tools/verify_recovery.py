@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 def worker(scenario):
     from PySide6.QtCore import QTimer
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QWidget
     from aircursor_desktop.settings import Settings
     from aircursor_desktop.ui import Desktop
 
@@ -30,9 +30,13 @@ def worker(scenario):
     mode = desktop.desktop_mode
     started = time.monotonic()
     announced = False
+    probe = None
+    switched_at = 0.0
+    to_windows = None
+    return_at = 0.0
 
     def tick():
-        nonlocal announced
+        nonlocal announced, probe, switched_at, to_windows, return_at
         if scenario == "conflict":
             if not mode.requested:
                 assert not mode.enabled and not desktop.isFullScreen()
@@ -48,6 +52,38 @@ def worker(scenario):
                 os._exit(71)
             if scenario == "watchdog":
                 mode.process.kill()
+            if scenario == "roundtrip":
+                desktop.open("Air Browser").add()
+                desktop.open("Settings")
+                probe = QWidget()
+                probe.setWindowTitle("External window used by the integration test")
+                probe.show()
+                probe.activateWindow()
+                return
+        if scenario == "roundtrip" and probe is not None:
+            if not switched_at:
+                desktop.sync_taskbar()
+                for band in mode.bands.values():
+                    assert band.isVisible()
+                switched_at = time.perf_counter()
+                desktop.switch_to_windows()
+                return
+            if to_windows is None and desktop.isMinimized():
+                to_windows = time.perf_counter() - switched_at
+                assert not mode.bands and probe.isVisible()
+                return_at = time.perf_counter()
+                desktop.toggle_workspace()
+                return
+            if (to_windows is not None and mode.enabled and not desktop.isMinimized()
+                    and desktop.panels["Settings"].isVisible()
+                    and desktop.panels["Air Browser"].isVisible()):
+                to_air = time.perf_counter() - return_at
+                assert probe.isVisible() and desktop.panels["Air Browser"].content.tabs.count() == 2
+                assert to_windows < 2 and to_air < 2, (to_windows, to_air)
+                print(json.dumps({"to_windows_ms":round(to_windows * 1000),
+                                  "back_to_aircursor_ms":round(to_air * 1000)}), flush=True)
+                desktop.close()
+            return
         if announced and not mode.enabled:
             assert desktop.isMinimized() and not mode.bands and not mode.secondary
             print("desktop returned", flush=True)
@@ -86,7 +122,10 @@ def verify(scenario, folder):
             if scenario.startswith("emergency"):
                 time.sleep(0.08)
                 emergency()
-            if scenario in {"emergency", "watchdog"}:
+            if scenario == "roundtrip":
+                print(lines.get(timeout=10), flush=True)
+                expected = 0
+            elif scenario in {"emergency", "watchdog"}:
                 assert lines.get(timeout=10) == "desktop returned"
                 expected = 0
             else:
@@ -110,7 +149,7 @@ def main():
     finally:
         user.UnregisterHotKey(None, identifier)
 
-    for scenario in ("emergency", "watchdog", "crash", "hang", "emergency_hang"):
+    for scenario in ("emergency", "watchdog", "crash", "hang", "emergency_hang", "roundtrip"):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             verify(scenario, folder)
         # The watchdog exits after observing its parent's process handle.

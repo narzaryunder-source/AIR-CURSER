@@ -17,6 +17,10 @@ def taskbar_bands():
     """Return visible Explorer taskbar rectangles in native screen pixels."""
     user = ctypes.windll.user32
     visit = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+    user.IsWindowVisible.argtypes = (wintypes.HWND,)
+    user.GetWindowRect.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.RECT))
+    user.MonitorFromRect.argtypes = (ctypes.POINTER(wintypes.RECT), wintypes.DWORD)
     user.GetMonitorInfoW.argtypes = (wintypes.HMONITOR, ctypes.c_void_p)
     user.MonitorFromRect.restype = wintypes.HMONITOR
     result = {}
@@ -70,6 +74,8 @@ class TaskbarBand(QWidget):
             wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT,
         )
         left, top, width, height, _ = rectangle
+        if not self.isVisible():
+            self.show()
         user.SetWindowPos(int(self.winId()), wintypes.HWND(-1), left, top, width, height, 0x0010 | 0x0040)
 
 
@@ -79,6 +85,7 @@ class DesktopMode(QObject):
         self.desktop = desktop
         self.enabled = False
         self.requested = False
+        self.reenter = False
         self.bands = {}
         self.positioned = {}
         self.last_ack = 0.0
@@ -98,8 +105,12 @@ class DesktopMode(QObject):
         if self.enabled:
             self.desktop.showFullScreen()
             return
-        if self.requested or self.process.state() != QProcess.ProcessState.NotRunning:
+        if self.requested:
             return
+        if self.process.state() != QProcess.ProcessState.NotRunning:
+            self.reenter = True
+            return
+        self.reenter = False
         packaged = Path(sys.executable).parent.parent / "AirCursor-Recovery.exe"
         executable = os.environ.get("AIRCURSOR_TEST_WATCHDOG") if not packaged.is_file() else None
         self.requested = True
@@ -130,7 +141,7 @@ class DesktopMode(QObject):
                 self.desktop.switch_to_windows(emergency=True)
 
     def stop(self):
-        self.requested = self.enabled = False
+        self.reenter = self.requested = self.enabled = False
         self.heartbeat.stop()
         self.surface_refresh.stop()
         self.timeout.stop()
@@ -145,7 +156,11 @@ class DesktopMode(QObject):
             self.desktop.notify("Air macOS exited because Windows recovery became unavailable.")
         elif self.requested:
             self.stop()
-            self.desktop.notify("Air macOS needs the recovery shortcut. Close apps using Ctrl+Alt+Shift+Backspace and try again.")
+            if self.process.state() == QProcess.ProcessState.Running:
+                self.process.kill()
+            self.desktop.notify("Air macOS could not start recovery. Check that Ctrl+Alt+Shift+Backspace is available.")
+        elif self.reenter:
+            QTimer.singleShot(0, self, self.enable)
 
     def remove_surfaces(self):
         for window in (*self.bands.values(), *self.secondary.values()):

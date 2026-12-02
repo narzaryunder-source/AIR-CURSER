@@ -303,12 +303,13 @@ class Browser(QWidget):
 
     def prepare_normal_profile(self):
         if self.normal is None:
-            from .browser_engine import QWebEngineProfile
+            from PySide6.QtWebEngineCore import QWebEngineProfileBuilder
 
-            self.normal = QWebEngineProfile("AirBrowser", self)
             prefix = Path(data_dir()) / self.s.get("browser_profile", "")
-            self.normal.setPersistentStoragePath(str(prefix / "WebProfile"))
-            self.normal.setCachePath(str(prefix / "WebCache"))
+            builder = QWebEngineProfileBuilder()
+            builder.setPersistentStoragePath(str(prefix / "WebProfile"))
+            builder.setCachePath(str(prefix / "WebCache"))
+            self.normal = builder.createProfile("AirBrowser", self)
             self.normal.downloadRequested.connect(self.download)
 
     def add_web_view(self, private, focus=True, position=-1, url=None):

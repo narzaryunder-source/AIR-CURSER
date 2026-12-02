@@ -56,6 +56,7 @@ class Desktop(QMainWindow):
         self.parked_active = None
         self.workspace_hotkey = False
         self.desktop_mode = None
+        self.resume_desktop_mode = False
         self.background = False
         self.host = RemoteHost(Controller(backend()), self.receiver_changed.emit)
         self.host.ctl.speed = self.s.get("pointer_speed", 1.0)
@@ -468,11 +469,13 @@ class Desktop(QMainWindow):
 
     def switch_to_windows(self, *, emergency=False):
         if self.parked_panels is not None:
-            if self.desktop_mode:
+            if emergency and self.desktop_mode:
+                self.resume_desktop_mode = False
                 self.desktop_mode.stop()
             return
         if not emergency and (self.locked or QApplication.activeModalWidget() is not None):
             return
+        self.resume_desktop_mode = bool(self.desktop_mode and self.desktop_mode.enabled and not emergency)
         if self.desktop_mode:
             self.desktop_mode.stop()
         if emergency:
@@ -501,6 +504,9 @@ class Desktop(QMainWindow):
             self.panels[active].present()
         self.shell.changed.emit()
         self.schedule_taskbar_sync()
+        if self.resume_desktop_mode:
+            self.resume_desktop_mode = False
+            self.enable_desktop_mode()
         self.resume_panel_restore()
 
     def toggle_workspace(self):

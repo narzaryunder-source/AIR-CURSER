@@ -26,7 +26,7 @@ def show_extensions(browser):
     dialog.setWindowTitle("Air Browser extensions")
     dialog.resize(580, 360)
     layout = QVBoxLayout(dialog)
-    advice = label("Install compatible unpacked extensions from publishers you trust. Enable them for the current browser session.")
+    advice = label("Manage compatible unpacked extensions from publishers you trust.")
     advice.setWordWrap(True)
     layout.addWidget(advice)
     listing = QListWidget()

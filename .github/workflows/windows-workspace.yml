@@ -31,6 +31,8 @@ jobs:
         env:
           AIRCURSOR_TEST_WEBENGINE: "1"
         run: python -m pytest -q desktop/tests
+      - name: Verify a real browser extension lifecycle
+        run: python desktop/tools/verify_extensions.py
       - name: Verify an approved real winget package lifecycle
         if: github.event_name == 'workflow_dispatch' && inputs.verify_package_lifecycle
         env:
@@ -80,6 +82,8 @@ jobs:
           path: desktop/dist/windows-rendering/
           if-no-files-found: error
       - name: Record Windows responsiveness and receiver measurements
+        env:
+          AIRCURSOR_TEST_WATCHDOG: ${{ github.workspace }}/desktop/build/AirCursor-Recovery.exe
         shell: pwsh
         run: |
           foreach ($mode in @('off', 'on', 'on', 'off')) {
@@ -90,6 +94,14 @@ jobs:
           if ($LASTEXITCODE) { throw 'Could not fetch the Windows 2.3.1 baseline' }
           git worktree add --detach "$env:RUNNER_TEMP/aircursor-baseline" FETCH_HEAD
           if ($LASTEXITCODE) { throw 'Could not check out the benchmark baseline' }
+          foreach ($mode in @('standard', 'low')) {
+            python desktop/tools/measure_idle.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/idle-v2.3.1.jsonl -Append
+            if ($LASTEXITCODE) { throw "Baseline idle measurement failed for $mode" }
+          }
+          foreach ($mode in @('standard', 'low', 'desktop')) {
+            python desktop/tools/measure_idle.py $mode | Tee-Object -FilePath desktop/dist/idle.jsonl -Append
+            if ($LASTEXITCODE) { throw "Idle measurement failed for $mode" }
+          }
           foreach ($mode in @('startup', 'receiver', 'policy', 'association', 'dock', 'materials', 'tabs', 'workspace', 'store', 'catalog', 'settings_write', 'ai_reply', 'photo_export')) {
             python desktop/tools/benchmark.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/benchmarks-v2.3.1.jsonl -Append
             if ($LASTEXITCODE) { throw "Baseline benchmark failed for $mode" }
@@ -112,6 +124,8 @@ jobs:
             desktop/dist/low-memory.jsonl
             desktop/dist/desktop-switching.txt
             desktop/dist/desktop-recovery.txt
+            desktop/dist/idle.jsonl
+            desktop/dist/idle-v2.3.1.jsonl
             desktop/dist/aircursor-selftest.txt
             desktop/dist/benchmarks.jsonl
             desktop/dist/benchmarks-v2.3.1.jsonl
