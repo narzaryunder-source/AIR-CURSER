@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("mode", choices=[
     "policy", "association", "receiver", "startup", "dock", "materials", "tabs",
-    "workspace", "store", "catalog", "settings_write", "ai_reply", "photo_export",
+    "browser_menus", "workspace", "store", "catalog", "settings_write", "ai_reply", "photo_export",
 ])
 parser.add_argument("--source", type=Path, default=ROOT)
 parser.add_argument("--notification", action="store_true")
@@ -145,6 +145,23 @@ def association():
             return {"simulated_seconds": clock, "verification_checks": checks, "verified": not error}
 
     return {"early_association": run(0.2, 0.2), "late_ip_route": run(2.2, 3.0)}
+
+
+def browser_menus():
+    from PySide6.QtCore import QCoreApplication, QEvent, QTimer
+    from PySide6.QtWidgets import QApplication, QMenu
+    from aircursor_desktop.browser import Browser
+    from aircursor_desktop.settings import Settings
+
+    app = QApplication([])
+    with tempfile.TemporaryDirectory() as folder:
+        browser = Browser(Settings(str(Path(folder) / "settings.json")))
+        browser.show()
+        for _ in range(50):
+            QTimer.singleShot(0, lambda: app.activePopupWidget().close())
+            browser.menu()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        return {"open_close_cycles": 50, "retained_menus": len(browser.findChildren(QMenu))}
 
 
 def startup():

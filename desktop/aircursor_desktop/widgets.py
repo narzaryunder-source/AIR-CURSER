@@ -49,7 +49,9 @@ def confirm(parent, title, message):
     )
     dlg.setTextFormat(Qt.TextFormat.PlainText)
     dlg.setDefaultButton(QMessageBox.StandardButton.Cancel)
-    return dlg.exec() == QMessageBox.StandardButton.Yes
+    approved = dlg.exec() == QMessageBox.StandardButton.Yes
+    dlg.deleteLater()
+    return approved
 
 
 WINDOWS_INSTALLERS = frozenset(

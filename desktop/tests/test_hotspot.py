@@ -255,3 +255,18 @@ def test_previous_wifi_requires_two_stable_sightings_and_idle_link(tmp_path):
         t[0] += 60
         policy.step()
     assert restored==["Known home"] and policy.previous is None
+
+
+def test_busy_traffic_does_not_exponentially_delay_recovery(tmp_path):
+    settings = Settings(str(tmp_path / "settings.json"))
+    settings.set(phone_ssid="Rahul's Phone")
+    hot = hotspot.Hotspot(settings, runner=FakeNetsh(), online=lambda: False)
+    now = [0]
+    hot.traffic_busy = lambda: True
+    auto = hotspot.AutoSwitch(hot, after=0, clock=lambda: now[0])
+    for now[0] in range(0, 181, 15):
+        assert auto.step() == "in-use"
+    hot.traffic_busy = lambda: False
+    hot.connect = lambda *_: ""
+    now[0] += 15
+    assert auto.step() == "switched"

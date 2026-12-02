@@ -16,8 +16,8 @@ from .widgets import button
 def taskbar_bands():
     """Return visible Explorer taskbar rectangles in native screen pixels."""
     user = ctypes.windll.user32
-    visit = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-    user.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+    user.FindWindowExW.argtypes = (wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR)
+    user.FindWindowExW.restype = wintypes.HWND
     user.IsWindowVisible.argtypes = (wintypes.HWND,)
     user.GetWindowRect.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.RECT))
     user.MonitorFromRect.argtypes = (ctypes.POINTER(wintypes.RECT), wintypes.DWORD)
@@ -29,12 +29,9 @@ def taskbar_bands():
         _fields_ = [("size", wintypes.DWORD), ("screen", wintypes.RECT),
                     ("work", wintypes.RECT), ("flags", wintypes.DWORD)]
 
-    @visit
-    def collect(hwnd, _):
-        name = ctypes.create_unicode_buffer(40)
-        user.GetClassNameW(hwnd, name, len(name))
-        if name.value not in ("Shell_TrayWnd", "Shell_SecondaryTrayWnd") or not user.IsWindowVisible(hwnd):
-            return True
+    def collect(hwnd):
+        if not user.IsWindowVisible(hwnd):
+            return
         bounds = wintypes.RECT()
         if user.GetWindowRect(hwnd, ctypes.byref(bounds)):
             monitor = Monitor()
@@ -47,9 +44,11 @@ def taskbar_bands():
                 height = min(bounds.bottom, screen.bottom) - top
                 if min(width, height) >= 16:
                     result[hwnd] = (left, top, width, height, bool(monitor.flags & 1))
-        return True
 
-    user.EnumWindows(collect, 0)
+    for name in ("Shell_TrayWnd", "Shell_SecondaryTrayWnd"):
+        hwnd = None
+        while hwnd := user.FindWindowExW(None, hwnd, name, None):
+            collect(hwnd)
     return result
 
 
@@ -197,7 +196,8 @@ class DesktopMode(QObject):
         self.process.write(b"H")
 
     def sync_surfaces(self):
-        if not self.enabled or self.desktop.locked or not self.desktop.isFullScreen() or self.desktop.isMinimized():
+        if (not self.enabled or self.desktop.locked or self.desktop.windows_suspended
+                or not self.desktop.isFullScreen() or self.desktop.isMinimized()):
             return
         screens = {screen.name(): screen for screen in QApplication.screens() if screen != self.desktop.screen()}
         for name in self.secondary.keys() - screens.keys():

@@ -334,19 +334,8 @@ class Browser(QWidget):
         engine.recommendedStateChanged.connect(lambda *_: self.queue_idle_check())
         engine.visibleChanged.connect(lambda *_: self.queue_idle_check())
         engine.settings().setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, True)
-        engine.permissionRequested.connect(
-            lambda perm: (
-                perm.grant()
-                if self.isVisible()
-                and confirm(
-                    self,
-                    "Website permission",
-                    f"Allow {perm.origin().toDisplayString()} to use {perm.permissionType().name}?",
-                )
-                else perm.deny()
-            )
-        )
-        engine.authenticationRequired.connect(self.authenticate)
+        engine.permissionRequested.connect(lambda permission: self.request_permission(view, permission))
+        engine.authenticationRequired.connect(lambda url, auth: self.authenticate(view, url, auth))
         engine.fullScreenRequested.connect(lambda request: self.fullscreen(view, request))
         engine.newWindowRequested.connect(lambda req: self.popup(req, private))
         index = self.tabs.insertTab(
@@ -401,8 +390,20 @@ class Browser(QWidget):
         if request.isUserInitiated() and request.requestedUrl().scheme() in ("https", "http", ""):
             request.openIn(self.add_web_view(private).page())
 
-    def authenticate(self, url, auth):
-        if not self.isVisible():
+    def showing_tab(self, view):
+        return self.current() is view and self.isVisible() and not self.window().isMinimized()
+
+    def request_permission(self, view, permission):
+        origin = permission.origin()
+        if (self.showing_tab(view) and confirm(self, "Website permission",
+                f"Allow {origin.toDisplayString()} to use {permission.permissionType().name}?")
+                and self.showing_tab(view) and permission.isValid() and permission.origin() == origin):
+            permission.grant()
+        elif permission.isValid():
+            permission.deny()
+
+    def authenticate(self, view, url, auth):
+        if not self.showing_tab(view):
             return
         dialog = QDialog(self)
         dialog.setWindowTitle("Website sign-in")
@@ -418,15 +419,15 @@ class Browser(QWidget):
         controls.accepted.connect(dialog.accept)
         controls.rejected.connect(dialog.reject)
         layout.addWidget(controls)
-        if dialog.exec():
+        if dialog.exec() and self.showing_tab(view):
             auth.setUser(user.text())
             auth.setPassword(secret.text())
         dialog.deleteLater()
 
     def fullscreen(self, view, request):
-        if request.toggleOn() and not confirm(
+        if request.toggleOn() and not (self.showing_tab(view) and confirm(
             self, "Full-screen playback", f"Allow {request.origin().host()} to enter full screen?"
-        ):
+        ) and self.showing_tab(view)):
             request.reject()
             return
         request.accept()
@@ -569,6 +570,7 @@ class Browser(QWidget):
         ).setEnabled(active)
         m.addAction("Developer tools", self.devtools).setEnabled(active)
         m.exec(self.more.mapToGlobal(self.more.rect().bottomLeft()))
+        m.deleteLater()
 
     def manage_extensions(self):
         from .browser_extensions import show_extensions
@@ -699,7 +701,10 @@ class Browser(QWidget):
                 QMessageBox.warning(dialog, "Downloads", str(exc))
                 return
             self._recent_downloads.clear()
-            self.downloads[:] = [item for item in self.downloads if not item.isFinished()]
+            for request in self.downloads[:]:
+                if request.isFinished():
+                    self.downloads.remove(request)
+                    request.deleteLater()
             update()
 
         open_file = button("Open file…", open_selected)

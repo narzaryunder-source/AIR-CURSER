@@ -128,6 +128,7 @@ class Desktop(QMainWindow):
         self.session_watching = False
         self.security_timer = QTimer(self, interval=1000)
         if os.name == "nt":
+            self.taskbar_created = ctypes.windll.user32.RegisterWindowMessageW("TaskbarCreated")
             self.taskbar_timer = QTimer(self, interval=0, singleShot=True)
             self.taskbar_timer.timeout.connect(self.sync_taskbar)
             QApplication.instance().focusWindowChanged.connect(self.schedule_taskbar_sync)
@@ -223,6 +224,9 @@ class Desktop(QMainWindow):
             if msg.message == desktop_integration.HOTKEY_MESSAGE and msg.wParam == desktop_integration.HOTKEY_ID:
                 QTimer.singleShot(0, self, self.toggle_workspace)
                 return True, 0
+            if msg.message and msg.message == self.taskbar_created:
+                self.taskbar.windows.clear()
+                self.schedule_taskbar_sync()
             self.handle_session_message(msg.message, msg.wParam)
         return super().nativeEvent(event_type, message)
 

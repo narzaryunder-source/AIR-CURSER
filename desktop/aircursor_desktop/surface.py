@@ -1,6 +1,7 @@
 """Narrow Qt Quick action boundary. The shell never executes program text or receives credentials from web content."""
 
 from datetime import datetime
+from hashlib import sha256
 import os
 from pathlib import Path
 import time
@@ -174,11 +175,18 @@ class Shell(QObject):
         from PySide6.QtCore import QFileInfo
         from PySide6.QtWidgets import QFileIconProvider
 
-        key = "icon-" + str(window["pid"])
-        if key not in self.d.material.previews and window["path"]:
+        path = window["path"]
+        if not path:
+            return self.art("Overview")
+        key = "icon-" + sha256(os.fsencode(path)).hexdigest()
+        if key not in self.d.material.previews:
             im = QFileIconProvider().icon(QFileInfo(window["path"])).pixmap(80, 80).toImage()
             if not im.isNull():
-                self.d.material.previews[key] = im
+                cache = self.d.material.previews
+                icons = [name for name in cache if name.startswith("icon-")]
+                if len(icons) >= 64:
+                    del cache[icons[0]]
+                cache[key] = im
         return "image://material/preview/" + key if key in self.d.material.previews else self.art("Overview")
 
     @Property("QVariantList", notify=appsChanged)
@@ -233,6 +241,12 @@ class Shell(QObject):
 
     @Slot(str)
     def cover(self, name):
+        if name != "overview" and self.previews:
+            self.previews.clear()
+            for key in list(self.d.material.previews):
+                if not key.startswith("icon-"):
+                    del self.d.material.previews[key]
+            self.windowsChanged.emit()
         if self.locked:
             self.covered.clear()
             return
@@ -451,3 +465,4 @@ class Shell(QObject):
             if target in d.opened and target in d.panels:
                 m.addAction("Close", d.panels[target].close)
         m.exec(d.view.mapToGlobal(QPoint(round(x), round(y))))
+        m.deleteLater()

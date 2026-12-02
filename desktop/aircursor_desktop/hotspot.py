@@ -12,7 +12,6 @@ import os
 import re
 from contextlib import ExitStack
 
-from .connectivity import probe, probe_interface
 import subprocess
 import sys
 import tempfile
@@ -95,6 +94,8 @@ def profile_xml(ssid, password, auth=""):
 
 
 def internet_ok(timeout=1.5):
+    from .connectivity import probe
+
     return probe(timeout).usable
 
 
@@ -118,6 +119,8 @@ class Hotspot:
                 pass
 
     def check_internet(self):
+        from .connectivity import probe
+
         self.health = probe()
         return self.health.usable
 
@@ -196,7 +199,7 @@ class Hotspot:
             wifi = self.wifi()
             if wifi is None:
                 return "No Wi-Fi adapter. Enable Wi-Fi or connect the phone using USB tethering."
-            adapter = None
+            adapter = wifi.get("id") if self.native else None
             if self.native and (wifi["ssid"] != ssid or wifi["state"] != "connected"):
                 saved = self.s.get("phone_adapter")
                 visible = [n for n in (self.networks() if visible is None else visible) if n["ssid"] == ssid]
@@ -263,6 +266,8 @@ class Hotspot:
 
     def verify_adapter(self, row):
         if self.native:
+            from .connectivity import probe_interface
+
             self.health = probe_interface(self.native.interface_index(row["id"]))
             return self.health.usable
         return self.online()
@@ -350,6 +355,7 @@ class AutoSwitch:
             self.retry_at = now + self.delay
             self.delay = min(self.delay * 2, 240)
             if self.h.traffic_busy():
+                self.retry_at, self.delay = now + self.every, 15
                 return "in-use"
             if self.h.on_phone():
                 return "on-phone"

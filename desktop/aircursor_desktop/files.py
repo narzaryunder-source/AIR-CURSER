@@ -391,6 +391,7 @@ class Files(QWidget):
         menu.addAction("New folder…", lambda: self.new_folder(tab.path))
         menu.addAction("Storage information", lambda: self.storage(tab.path))
         menu.exec(pos or self.action.mapToGlobal(self.action.rect().bottomLeft()))
+        menu.deleteLater()
 
     def choose_app(self, path):
         try:

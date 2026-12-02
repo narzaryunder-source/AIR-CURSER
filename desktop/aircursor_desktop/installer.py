@@ -134,7 +134,9 @@ def approve(parent, path):
             actions.accepted.connect(dialog.accept)
             actions.rejected.connect(dialog.reject)
             layout.addWidget(actions)
-            if dialog.exec() and parent.isVisible() and checksum_matches(checksum.text(), data["sha256"]):
+            approved = dialog.exec() and parent.isVisible() and checksum_matches(checksum.text(), data["sha256"])
+            dialog.deleteLater()
+            if approved:
                 if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
                     QMessageBox.warning(parent, "Installer", "Windows could not open the installer.")
 

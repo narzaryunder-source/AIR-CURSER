@@ -447,10 +447,10 @@ def test_hotspot_requires_selected_interface_even_when_host_is_online(tmp_path, 
         assert index == 17
         return connectivity.Health("Possible captive portal")
 
-    monkeypatch.setattr("aircursor_desktop.hotspot.probe_interface", failed)
+    monkeypatch.setattr("aircursor_desktop.connectivity.probe_interface", failed)
     assert "captive portal" in hot.connect()
     monkeypatch.setattr(
-        "aircursor_desktop.hotspot.probe_interface", lambda i: connectivity.Health("Internet verified")
+        "aircursor_desktop.connectivity.probe_interface", lambda i: connectivity.Health("Internet verified")
     )
     assert hot.connect() == ""
 

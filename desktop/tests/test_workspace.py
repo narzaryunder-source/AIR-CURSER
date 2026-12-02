@@ -443,3 +443,38 @@ def test_low_memory_preserves_saved_panels_until_opened(tmp_path, monkeypatch):
         desk.close()
         app.processEvents()
     assert settings.get("session_panels") == saved
+
+
+def test_browser_discards_menus_and_denies_background_permissions(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from PySide6.QtCore import QCoreApplication, QEvent, QTimer
+    from PySide6.QtWidgets import QApplication, QMenu
+    from aircursor_desktop.browser import Browser
+    from aircursor_desktop.settings import Settings
+
+    app = QApplication.instance() or QApplication([])
+    browser = Browser(Settings(str(tmp_path / "settings.json")))
+    browser.show()
+    for _ in range(3):
+        QTimer.singleShot(0, lambda: app.activePopupWidget().close())
+        browser.menu()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert not browser.findChildren(QMenu)
+    first = browser.current()
+    browser.add()
+    result = []
+    from PySide6.QtCore import QUrl
+    perm = SimpleNamespace(origin=lambda: QUrl("https://example.org"), isValid=lambda: True,
+                           permissionType=lambda: SimpleNamespace(name="Camera"),
+                           deny=lambda: result.append("denied"), grant=lambda: result.append("granted"))
+    def switch_while_prompting(*_):
+        browser.tabs.setCurrentIndex(1)
+        return True
+
+    monkeypatch.setattr("aircursor_desktop.browser.confirm", switch_while_prompting)
+    browser.request_permission(first, perm)
+    browser.tabs.setCurrentIndex(0)
+    browser.request_permission(first, perm)
+    assert result == ["denied", "denied"]
+    browser.close()
+    browser.deleteLater()
