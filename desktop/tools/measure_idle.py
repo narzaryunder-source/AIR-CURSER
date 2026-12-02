@@ -13,6 +13,7 @@ import psutil
 
 def main(source, mode):
     sys.path.insert(0, str(source))
+    from PySide6.QtCore import QCoreApplication, QEvent, QEventLoop, QTimer
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
     from aircursor_desktop.settings import Settings
@@ -43,7 +44,9 @@ def main(source, mode):
 
         before_cpu = cpu()
         before = perf_counter()
-        QTest.qWait(5000)
+        interval = QEventLoop()
+        QTimer.singleShot(5000, interval.quit)
+        interval.exec()
         elapsed = perf_counter() - before
         cpu_percent = (cpu() - before_cpu) / elapsed * 100
         memory = sum(process.memory_info().rss for process in processes) / 2**20
@@ -52,6 +55,10 @@ def main(source, mode):
                           "physical_ram_mib": round(psutil.virtual_memory().total / 2**20),
                           "processes": len(processes)}), flush=True)
         d.close()
+        if d.desktop_mode:
+            d.desktop_mode.process.waitForFinished(1500)
+        d.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         app.processEvents()
 
 

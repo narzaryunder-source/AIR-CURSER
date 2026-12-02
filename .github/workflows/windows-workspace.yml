@@ -96,16 +96,22 @@ jobs:
           if ($LASTEXITCODE) { throw 'Could not fetch the Windows 2.4.0 RC 1 baseline' }
           git worktree add --detach "$env:RUNNER_TEMP/aircursor-baseline" FETCH_HEAD
           if ($LASTEXITCODE) { throw 'Could not check out the benchmark baseline' }
+          $baseEnv = Join-Path $env:RUNNER_TEMP 'aircursor-benchmark-runtime'
+          python -m venv $baseEnv
+          if ($LASTEXITCODE) { throw 'Could not create isolated baseline runtime' }
+          $basePython = Join-Path $baseEnv 'Scripts/python.exe'
+          & $basePython -m pip install -r "$env:RUNNER_TEMP/aircursor-baseline/desktop/requirements.txt"
+          if ($LASTEXITCODE) { throw 'Could not install released baseline dependencies' }
           foreach ($mode in @('standard', 'low', 'desktop')) {
-            python desktop/tools/measure_idle.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/idle-v2.4.0-rc.1.jsonl -Append
+            & $basePython -X faulthandler desktop/tools/measure_idle.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/idle-v2.4.0-rc.1.jsonl -Append
             if ($LASTEXITCODE) { throw "Baseline idle measurement failed for $mode" }
           }
           foreach ($mode in @('standard', 'low', 'desktop')) {
-            python desktop/tools/measure_idle.py $mode | Tee-Object -FilePath desktop/dist/idle.jsonl -Append
+            python -X faulthandler desktop/tools/measure_idle.py $mode | Tee-Object -FilePath desktop/dist/idle.jsonl -Append
             if ($LASTEXITCODE) { throw "Idle measurement failed for $mode" }
           }
           foreach ($mode in @('startup', 'browser_menus', 'receiver', 'policy', 'association', 'dock', 'materials', 'tabs', 'workspace', 'store', 'catalog', 'settings_write', 'ai_reply', 'photo_export')) {
-            python desktop/tools/benchmark.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/benchmarks-v2.4.0-rc.1.jsonl -Append
+            & $basePython -X faulthandler desktop/tools/benchmark.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/benchmarks-v2.4.0-rc.1.jsonl -Append
             if ($LASTEXITCODE) { throw "Baseline benchmark failed for $mode" }
             python desktop/tools/benchmark.py $mode | Tee-Object -FilePath desktop/dist/benchmarks.jsonl -Append
             if ($LASTEXITCODE) { throw "Benchmark failed for $mode" }

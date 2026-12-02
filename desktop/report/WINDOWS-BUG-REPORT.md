@@ -62,3 +62,14 @@ Windows 2.0 uses the signed-in Windows session for workspace access. The PIN and
 | WIN-021 | Spotlight takes several seconds to show installed desktop shortcuts. | The same worker waited for Windows `Get-StartApps` before displaying links that it had already found. A hosted Windows run hit its 15-second timeout. Spotlight now loads Start menu and Recent links independently and merges registered apps as they arrive. |
 
 The Windows verification artifact includes `benchmarks-v2.0.0.jsonl` and `benchmarks.jsonl` for direct comparison on the same hosted runner. The browser workload restores 15 saved HTTP pages, loads each on selection, records settings writes, and measures switching among loaded tabs. Browser timings use a local server. Page complexity, hardware, drivers and internet conditions affect real-world workloads.
+
+
+## Windows 2.4.1 audit
+
+On 2.4.0 RC 1, opening and closing the browser menu 50 times retained 50 native Qt menus. The fix disposes of transient menus, confirmation dialogs and finished downloads removed from history. The shell releases overview thumbnails on dismissal and bounds its executable-icon cache. Browser camera, microphone, sign-in and fullscreen prompts now check which tab is visible. A permission request from a background tab is denied.
+
+Hotspot verification follows the associated adapter. Active transfers delay failover checks without accumulating exponential penalties. Desktop mode looks up the Explorer taskbar windows directly and renews its fullscreen registration when Explorer restarts. Connectivity probe imports move off the startup path. The packaged browser uses the Qt 6.12.1 maintenance release and hash-verified Windows wheels.
+
+The Windows workflow compares both releases with their respective dependencies on the same runner. It exercises the packaged upgrade, browser profiles and extensions, Windows switching and crash recovery, a real WinGet package lifecycle, and 15 restored browser tabs. Its verification artifact contains raw results. An initial 2.4.0 baseline emitted a measurement and then exited abnormally during teardown. A second run completed. The harness now disposes the workspace while the Qt application is alive and enables native fault diagnostics. The original failure's cause remains unconfirmed.
+
+The video records the installed application and its working Windows desktop at wall-clock speed. It includes physical-device limitations in the hotspot segment. Hosted runner results do not establish physical Wi-Fi reconnection time, editing throughput on a particular GPU, or performance on a 4 GB PC.
