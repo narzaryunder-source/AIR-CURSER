@@ -68,6 +68,10 @@ $retired = Join-Path $program 'runtime\PySide6\Qt6Quick3D.dll'
 if ((Get-InstalledVersion) -ne $PreviousVersion -or (Test-Path $retired)) {
     throw "The baseline installer did not install the slim $PreviousVersion runtime."
 }
+$oldMetadata = Join-Path $program 'runtime/pyside6-6.12.0.dist-info/METADATA'
+$userFile = Join-Path $program 'runtime/pyside6-6.12.0.dist-info/user-note.txt'
+if (-not (Test-Path $oldMetadata)) { throw 'Expected release metadata was missing' }
+Set-Content -LiteralPath $userFile 'Preserve local additions'
 $oldBytes = (Get-ChildItem -LiteralPath $program -File -Recurse | Measure-Object -Property Length -Sum).Sum
 
 New-Item -ItemType Directory -Path (Split-Path $settings) -Force | Out-Null
@@ -88,7 +92,10 @@ if ((Get-InstalledVersion) -ne $expectedVersion) {
 }
 if (Test-Path $retired) { throw 'Upgrade left an unused Qt library behind.' }
 $newBytes = (Get-ChildItem -LiteralPath $program -File -Recurse | Measure-Object -Property Length -Sum).Sum
-if ($newBytes -gt $oldBytes + 2MB) { throw 'The installed runtime exceeds its size budget.' }
+if (Test-Path $oldMetadata) { throw 'Upgrade left old Qt metadata behind' }
+if (-not (Test-Path $userFile)) { throw 'Upgrade removed an unrelated user file' }
+if (Test-Path (Join-Path $program 'runtime/PySide6/Qt6Designer.dll')) { throw 'Upgrade left Qt Designer behind' }
+if ($newBytes -gt $oldBytes + 2MB) { throw "Installed size budget exceeded: $oldBytes -> $newBytes bytes" }
 $registry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AirCursor'
 if ((Get-ItemPropertyValue $registry -Name DisplayVersion) -ne $expectedVersion) {
     throw 'Windows did not register the stable version.'

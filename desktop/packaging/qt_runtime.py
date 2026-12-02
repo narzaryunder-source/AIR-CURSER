@@ -22,7 +22,12 @@ def ship_qt_file(wheel, filename):
     if len(parts) < 2 or parts[0] != "PySide6":
         return True
     area = parts[1]
-    if area in DEVELOPMENT_DIRS or path.suffix in {".pyi", ".lib"}:
+    # Qt Designer loads these while authoring .ui files. The installed AirCursor
+    # workspace uses compiled Python views and QML, and never hosts Designer.
+    if area in {"Qt6Designer.dll", "Qt6DesignerComponents.dll", "QtDesigner.pyd",
+                "Qt6UiTools.dll", "QtUiTools.pyd"} or parts[1:3] == ("plugins", "designer"):
+        return False
+    if area in DEVELOPMENT_DIRS or path.suffix in {".pyi", ".lib", ".obj"}:
         return False
     if area == "qml" and parts[2:4] in UNUSED_QML:
         return False

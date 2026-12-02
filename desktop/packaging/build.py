@@ -122,6 +122,10 @@ def main():
     lines = [f'{"RMDir" if file.is_dir() else "Delete"} {nsis_path(file.relative_to(stage))}' for file in files]
     uninstall.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
     retired = stage.parent / "retired-runtime.nsh"
+    # Wheel updates can remove or rename files, especially versioned metadata.
+    # Only delete exact package-owned names from the previous wheel inventories.
+    previous_files = (HERE / "retired-qt-6.12.0.txt").read_text(encoding="utf-8").splitlines()
+    omitted.update(PurePosixPath("runtime", name) for name in previous_files)
     old_only = sorted(path for path in omitted if not (stage / path).exists())
     old_dirs = {parent for path in old_only for parent in path.parents if parent.parts}
     retire_lines = [f"Delete {nsis_path(path)}" for path in old_only]
