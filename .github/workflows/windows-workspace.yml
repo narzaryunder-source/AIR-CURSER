@@ -39,6 +39,14 @@ jobs:
       - name: Compile the independent Windows watchdog
         shell: pwsh
         run: ./desktop/packaging/build_recovery.ps1
+      - name: Exercise the native desktop watchdog
+        env:
+          AIRCURSOR_TEST_WATCHDOG: ${{ github.workspace }}/desktop/build/AirCursor-Recovery.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force desktop/dist | Out-Null
+          python desktop/tools/verify_recovery.py | Tee-Object -FilePath desktop/dist/desktop-recovery.txt
+          if ($LASTEXITCODE) { throw 'The watchdog recovery test failed' }
       - name: Build the Windows x64 installer
         shell: pwsh
         run: |
@@ -103,6 +111,7 @@ jobs:
             desktop/dist/package-size.json
             desktop/dist/low-memory.jsonl
             desktop/dist/desktop-switching.txt
+            desktop/dist/desktop-recovery.txt
             desktop/dist/aircursor-selftest.txt
             desktop/dist/benchmarks.jsonl
             desktop/dist/benchmarks-v2.3.1.jsonl
