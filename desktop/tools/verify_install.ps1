@@ -102,6 +102,8 @@ if ($shortcut.TargetPath -ne $app -or $shortcut.Arguments -ne '--safe-mode') {
 $browserShortcut = Join-Path $shortcutDir 'Air Browser.lnk'
 $browserLink = (New-Object -ComObject WScript.Shell).CreateShortcut($browserShortcut)
 if ($browserLink.TargetPath -ne $app -or $browserLink.Arguments -ne '--browser') { throw 'Invalid browser shortcut.' }
+$watchdog = Join-Path $program 'AirCursor-Recovery.exe'
+if (-not (Test-Path $watchdog)) { throw 'The independent watchdog was not installed.' }
 if (Test-Path $startup) { throw 'AirCursor started at sign-in without opt-in.' }
 Test-StartupOption 'from aircursor_desktop.desktop_integration import StartupShortcut; s = StartupShortcut(); s.set_enabled(True); assert s.enabled()'
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut($startup)
@@ -141,7 +143,7 @@ if ($log[-1] -ne 'OK') { throw 'Installed application self-test failed.' }
 
 Copy-Item (Join-Path $program 'Uninstall.exe') $uninstaller -Force
 Assert-ExitCode $uninstaller $removeArgs 0
-if ((Test-Path $app) -or (Test-Path $runtimeVersion) -or (Test-Path $safeShortcut) -or (Test-Path $startup) -or (Test-Path $startupTemplate)) {
+if ((Test-Path $app) -or (Test-Path $runtimeVersion) -or (Test-Path $safeShortcut) -or (Test-Path $startup) -or (Test-Path $startupTemplate) -or (Test-Path $watchdog)) {
     throw 'Uninstall left the launcher, runtime or shortcut behind.'
 }
 if ((Get-FileHash $settings).Hash -ne $profileHash) { throw 'Uninstall changed the user profile.' }

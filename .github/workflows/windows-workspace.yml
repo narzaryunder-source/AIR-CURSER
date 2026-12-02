@@ -70,6 +70,8 @@ jobs:
           python desktop/tools/verify_fullscreen.py | Tee-Object -FilePath desktop/dist/desktop-switching.txt
           if ($LASTEXITCODE) { throw 'Desktop switch verification failed' }
       - name: Capture the Windows desktop and application windows
+        env:
+          AIRCURSOR_TEST_WATCHDOG: ${{ github.workspace }}/desktop/build/AirCursor-Recovery.exe
         shell: pwsh
         run: |
           if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) {

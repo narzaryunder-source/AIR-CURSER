@@ -1,12 +1,18 @@
 # AirCursor for Windows
 
-AirCursor opens full screen in your signed-in Windows session. Choose **Switch to Windows** in the menu bar to return to your Windows desktop. Press **F11** to switch to a window. **Alt+Tab** switches to Windows apps. To start in a window on future launches, clear **Settings → Workspace → Open AirCursor full screen**. The Dock opens Files, Air Browser, Air Store, Air AI, Spotlight, Terminal, Settings, Overview and Downloads.
+AirCursor opens full screen in your signed-in Windows session. Choose **Return to Windows** in the menu bar to return to your Windows desktop. Press **F11** to switch to a window. **Alt+Tab** switches to Windows apps. To start in a window on future launches, clear **Settings → Workspace → Open AirCursor full screen**. The Dock opens Files, Air Browser, Air Store, Air AI, Spotlight, Terminal, Settings, Overview and Downloads.
 
 On Windows, full screen covers the monitor while the workspace or one of its app windows has focus. Switch to another Windows app or press **F11** to return to the normal Windows taskbar.
 
 **Settings → Performance → Low-memory mode** is automatic on PCs reporting up to 2 GiB. You can turn it on manually on other PCs. It reduces wallpaper resolution, animations and background work. Saved windows remain in the Dock for manual opening. Air Browser defers saved pages and releases eligible idle tabs sooner. Restart the desktop and standalone browser to apply window and browser changes to already open windows.
 
 Turn on **Settings → Workspace → Start AirCursor at Windows sign-in** to open AirCursor full screen after signing in. This setting is off on new installations. Use **Switch to Windows** or **Ctrl+Alt+Shift+A** to minimize AirCursor. Click AirCursor on the Windows taskbar or press the shortcut again to return to the same workspace and app panels. Windows reserves the shortcut for one application at a time. If a dialog is waiting for your input, close it or use Windows **Alt+Tab**.
+
+### Air macOS desktop mode
+
+Open **Settings → Workspace → Enable Air macOS** in an installed copy. The desktop uses AirCursor-owned surfaces and keeps Windows Explorer available underneath. Use **Return to Windows** to switch back, then use the taskbar or **Ctrl+Alt+Shift+A** to restore the workspace. **Alt+Tab**, the Windows key and Windows security shortcuts keep their normal behavior.
+
+**Ctrl+Alt+Shift+Backspace** is the independent emergency shortcut. A responsive workspace can return without closing. If the workspace stops responding, the watchdog can close it and Windows becomes visible. An abrupt close can lose unsaved work inside AirCursor. A standalone browser or another Windows application keeps its own process. If the shortcut is occupied or recovery fails to start, Air macOS will stay disabled. The Start menu still offers **AirCursor (Safe Mode)**.
 
 ## Install AirCursor for Windows
 
@@ -111,6 +117,8 @@ See [the feature audit](report/FUNCTIONAL-AUDIT.md), [measurements and native ch
 
 
 ## Browser, downloads and Windows applications
+
+For extensions, choose **Air Browser → ⋯ → Extensions** in a regular tab. Select a trusted unpacked Chromium extension folder containing `manifest.json`, review the permissions, then enable it. Supported APIs depend on the bundled Qt WebEngine. Private browsing uses a separate off-the-record profile.
 
 Air Browser restores saved tab entries when the workspace opens. Open the browser from the Dock, click a tab, or choose **Load saved page** to start Chromium. Minimizing the browser pauses eligible pages. Closing it releases eligible page renderers after a short idle period. Chrome and other Windows apps can continue using the computer while AirCursor pauses its desktop statistics and native window scans in the background. **Settings → Performance → Performance** reduces sampling and uses simpler glass. **Air Browser → ⋯ → Memory Saver** also lets Chromium unload eligible long-idle tabs while the browser remains open. Pages reload when selected.
 

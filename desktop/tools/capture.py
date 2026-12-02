@@ -31,6 +31,13 @@ def main():
         d = Desktop(s)
         d.showFullScreen()
         QTest.qWait(350)
+        if os.environ.get("AIRCURSOR_TEST_WATCHDOG"):
+            d.enable_desktop_mode()
+            for _ in range(100):
+                if d.desktop_mode.enabled:
+                    break
+                QTest.qWait(25)
+            assert d.desktop_mode.enabled
         screen = d.screen()
 
         def grab(name):

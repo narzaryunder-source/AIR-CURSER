@@ -88,3 +88,10 @@ See the verification report for measurements, platform coverage and outstanding 
 
 - Added optional full-screen startup at Windows sign-in.
 - Added **Switch to Windows** and **Ctrl+Alt+Shift+A** to move between the Windows desktop and the open AirCursor workspace.
+
+## Windows 2.4.0
+
+- Added an opt-in Air macOS desktop mode with a reversible visual takeover and an independent watchdog.
+- Refined the Dock, search result groups, Files toolbar, and browser start page using the supplied visual references.
+- Expanded Air Store with Windows applications and official listings for additional PC games.
+- Added management for compatible unpacked Chromium extensions in the regular browser profile.
