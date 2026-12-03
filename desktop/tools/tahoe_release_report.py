@@ -89,4 +89,11 @@ lines = [
     "The installer includes Blake Everett’s CC BY-SA Sand Harbor photograph and AirCursor artwork. The supplied Apple reference screenshots remain private. Settings accepts local images for personal wallpaper and icons.",
     f"[Verified Windows build]({link})",
 ]
+if current_patch:
+    creator = json.loads(Path("artifacts/windows-demo/creator-workloads.json").read_text())
+    index = lines.index("## Demonstration")
+    lines[index:index] = [
+        "## Coding and video editing",
+        f"With the installed workspace open in low-memory mode, Python compiled {creator['python_modules_compiled']} AirCursor project modules in {creator['python_build_seconds']} s. The installed video trim implementation exported a {creator['exported_clip_seconds']:.1f} s, 1920 × 1080 H.264 clip from the recorded demonstration in {creator['video_export_seconds']} s. FFprobe verified the output. These tests establish successful work on this runner. Local AI model throughput, game FPS, and results on the user's laptop require separate measurements."
+    ]
 Path("stage/AirCursor-Windows-Audit.md").write_text("\n\n".join(lines) + "\n")

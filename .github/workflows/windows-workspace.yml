@@ -183,5 +183,8 @@ jobs:
             job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.name == "windows" and .conclusion == "success") | .id')
             gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > "$RUNNER_TEMP/native-checks.txt" || true
             python publication/desktop/tools/tahoe_release_report.py
+            if [[ "$RELEASE_TAG" == windows-v2.5.1-rc.1 ]]; then
+              cp artifacts/windows-demo/creator-workloads.json stage/creator-workloads.json
+            fi
           fi
           gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber stage/*
