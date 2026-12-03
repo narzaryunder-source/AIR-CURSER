@@ -138,7 +138,7 @@ jobs:
           [[ "$RUN_ID" =~ ^[0-9]+$ && "$RELEASE_TAG" =~ ^windows-[A-Za-z0-9.-]+$ ]]
           workflow_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/windows-workspace.yml" --jq .id)
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
-          sha=$(jq -er --argjson workflow "$workflow_id" --arg tag "$RELEASE_TAG" 'select(.workflow_id == $workflow and (.head_branch == "windows/aircursor-workspace" or ($tag == "windows-v2.3.0-rc.1" and .head_branch == "windows/independent-browser-ai") or ($tag == "windows-v2.3.1" and .head_branch == "windows/low-memory-fullscreen") or ($tag == "windows-v2.3.2" and .head_branch == "windows/desktop-switching") or ($tag == "windows-v2.4.0-rc.1" and .head_branch == "windows/air-macos-recovery") or ($tag == "windows-v2.4.1-rc.1" and .head_branch == "windows/performance-audit")) and .conclusion == "success") | .head_sha' "$RUNNER_TEMP/run.json")
+          sha=$(jq -er --argjson workflow "$workflow_id" --arg tag "$RELEASE_TAG" 'select(.workflow_id == $workflow and (.head_branch == "windows/aircursor-workspace" or ($tag == "windows-v2.3.0-rc.1" and .head_branch == "windows/independent-browser-ai") or ($tag == "windows-v2.3.1" and .head_branch == "windows/low-memory-fullscreen") or ($tag == "windows-v2.3.2" and .head_branch == "windows/desktop-switching") or ($tag == "windows-v2.4.0-rc.1" and .head_branch == "windows/air-macos-recovery") or ($tag == "windows-v2.4.1-rc.1" and .head_branch == "windows/performance-audit") or ($tag == "windows-v2.5.0-rc.1" and .head_branch == "windows/tahoe-workspace")) and .conclusion == "success") | .head_sha' "$RUNNER_TEMP/run.json")
           gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,targetCommitish |
             jq -e --arg sha "$sha" '.isDraft and .targetCommitish == $sha'
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -167,7 +167,7 @@ jobs:
               "https://github.com/$GITHUB_REPOSITORY/releases/download/v101/AirCursor.apk" -o stage/AirCursor.apk
             echo 'a69fd2512dba31ac3b580cff3926100eeb442717a64761df96de24eb43c28566  stage/AirCursor.apk' | sha256sum -c -
           fi
-          if [[ "$RELEASE_TAG" == windows-v2.4.1-rc.1 ]]; then
+          if [[ "$RELEASE_TAG" == windows-v2.4.1-rc.1 || "$RELEASE_TAG" == windows-v2.5.0-rc.1 ]]; then
             jq -e '.width == 1920 and .height == 1080 and .duration_seconds >= 120 and .duration_seconds <= 180' artifacts/windows-demo/demo-verification.json
             cp artifacts/windows-demo/{Air-macOS-Demo.mp4,demo-verification.json} stage/
           fi
