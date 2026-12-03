@@ -47,6 +47,8 @@ for label, mode, key in [
 ]:
     rows.append((label, old[mode][key], new[mode][key]))
 if current_patch:
+    rows.append(("First installed-app catalog lookup (ms)", old["catalog"]["first_lookup_ms"], new["catalog"]["first_lookup_ms"]))
+    rows.append(("Installed app entries returned", old["catalog"]["entries"], new["catalog"]["entries"]))
     rows.append(("UI thread time to request eight installed Windows icons (ms)",
                  old["dock_icons"]["ui_thread_ms"], new["dock_icons"]["ui_thread_ms"]))
 for mode in ("standard", "low", "desktop"):
@@ -69,7 +71,7 @@ lines = [
     f"# AirCursor for Windows {version} RC 1",
     "## Changes and bug fixes",
     *(["The Windows shell now resolves executable and shortcut icons on the Qt image loader thread. The benchmark times only the work on the UI thread. Icon artwork may arrive after the button becomes usable. AirCursor Files skips custom folder-icon lookup because it supplies folder artwork itself.",
-       "Opening the desktop leaves the four overlay control trees unloaded. Opening Spotlight, Launcher, Control Center or Overview creates its controls and dismissal releases them. Explicit low-memory preferences take precedence. Automatic mode opts into deferred app restoration on PCs with up to 4 GiB of RAM or 1.5 GiB or less available."] if current_patch else [
+       "The launcher reads the Windows AppsFolder directly. Get-StartApps remains available as a fallback. Opening the desktop leaves the four overlay control trees unloaded. Opening Spotlight, Launcher, Control Center or Overview creates its controls and dismissal releases them. Explicit low-memory preferences take precedence. Automatic mode opts into deferred app restoration on PCs with up to 4 GiB of RAM or 1.5 GiB or less available."] if current_patch else [
     "The workspace separates keyboard search from the application grid. Spotlight stays compact until a query or a Down-arrow action. The grid can list more than 60 installed apps. Opening it cancels pending file-search timers. Control Center opens Windows display and sound settings alongside hotspot, phone input and workspace controls.",
     "Dock pins and active programs can show installed icons. Known application names can use the packaged catalog logos. Local replacement images are decoded at bounded dimensions and stored atomically. Workspace sign-in gates both desktop and standalone browser, persists retry delays, rejects reused authenticator codes, and revokes active trust on Windows lock or suspend. A session transition dismisses a sign-in prompt. Fresh installations still support direct entry.",
     ]),
