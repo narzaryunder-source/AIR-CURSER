@@ -1,6 +1,6 @@
 # Windows 2.5.1 RC 1
 
-AirCursor loads the contents of Spotlight, the launcher, Control Center and Overview when opened and releases them on dismissal. Installed application icons load off the interface thread. Files skips Windows lookups for custom folder icons that it already draws itself. Automatic low-memory mode now applies to Windows computers with up to 4 GiB of RAM or 1.5 GiB or less available. Saved applications remain available in the Dock, and an explicit low-memory preference takes priority.
+AirCursor loads the contents of Spotlight, the launcher, Control Center and Overview when opened and releases them on dismissal. Installed application icons load off the interface thread. The launcher queries the native Windows AppsFolder directly, with Get-StartApps as a fallback. Files skips Windows lookups for custom folder icons that it already draws itself. Automatic low-memory mode now applies to Windows computers with up to 4 GiB of RAM or 1.5 GiB or less available. Saved applications remain available in the Dock, and an explicit low-memory preference takes priority.
 
 # Windows 2.5.0 RC 1
 

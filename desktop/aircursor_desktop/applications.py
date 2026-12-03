@@ -28,6 +28,20 @@ def registered_apps():
         revision = _catalog_revision
         if _catalog and time.monotonic() - _catalog[0] < 30:
             return list(_catalog[1])
+    from .start_catalog import installed_apps
+    try:
+        apps = installed_apps()
+    except OSError:
+        apps = []
+    if not apps:
+        apps = _start_apps_fallback()
+    with _catalog_lock:
+        if revision == _catalog_revision:
+            _catalog = time.monotonic(), tuple(apps)
+    return apps
+
+
+def _start_apps_fallback():
     from . import powershell
     script = (
         "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); "
@@ -36,13 +50,9 @@ def registered_apps():
     result = powershell.run(script, timeout=15)
     result.check_returncode()
     rows = json.loads(result.stdout.decode("utf-8-sig"))
-    apps = [
+    return [
         (row["Name"], "startapp:" + row["AppID"]) for row in rows if row.get("AppID") and row.get("Name")
     ]
-    with _catalog_lock:
-        if revision == _catalog_revision:
-            _catalog = time.monotonic(), tuple(apps)
-    return apps
 
 
 def launch_registered(identity):

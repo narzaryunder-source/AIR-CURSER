@@ -413,6 +413,8 @@ def test_windows_catalog_reuses_snapshot_until_expiry_or_package_change(monkeypa
             stdout=b'[{"Name":"Test","AppID":"test.id"}]', check_returncode=lambda: None
         )
 
+    from aircursor_desktop import start_catalog
+    monkeypatch.setattr(start_catalog, "installed_apps", lambda: [])
     monkeypatch.setattr(powershell, "run", start_apps)
     applications.invalidate_registered_apps()
     try:
@@ -462,6 +464,9 @@ def test_native_start_catalog_and_credential_roundtrip():
     from aircursor_desktop.intelligence import credential
 
     identifier = "Test-" + str(uuid4())
+    from aircursor_desktop.start_catalog import installed_apps
+    apps = installed_apps()
+    assert apps and all(name and target.startswith("startapp:") and target[9:] for name, target in apps)
     assert applications.registered_apps()
     try:
         credential(identifier, "test-fixture")
