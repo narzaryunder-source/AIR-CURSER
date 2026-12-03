@@ -345,13 +345,14 @@ class Shell(QObject):
             self.index_apps()
         q = query.casefold().strip()
         results = []
+        launcher = self.d.view.rootObject().property("overlay") == "launcher"
 
         group = "Quick action"
 
         def add(label, kind, target, art="Files", image=None):
             results.append(dict(label=label, kind=kind, target=target, art=image or self.art(art), group=group))
 
-        result = calculate(q)
+        result = None if launcher else calculate(q)
         if result is not None:
             add("= " + result, "Copy result", "copy:" + result, "Launcher")
         group = "AirCursor apps"
@@ -361,18 +362,24 @@ class Shell(QObject):
         from .control import SYSTEM
 
         group = "Settings"
-        if q:
+        if q and not launcher:
             for name, uri in SYSTEM.items():
                 if q in name.casefold():
                     add(name, "Windows settings", "settings:" + uri, "Settings")
         group = "Windows apps"
         for name, path in self.index:
-            if len(results) >= 60:
+            if not launcher and len(results) >= 60:
                 break
             if q in name.casefold():
                 logo = catalog_logos().get(name.casefold())
                 image = self.assets + "app-logos/" + logo + ".png" if logo else None
                 add(name, "Windows application" if path.startswith("startapp:") else "Windows shortcut", path, image=image)
+        if launcher:
+            self.file_timer.stop()
+            self.found = results
+            self.resultsChanged.emit()
+            return
+
         group = "Files and folders"
         if os.name == "nt" and 2 <= len(query.strip()) <= 100:
             if self.file_query == query.strip():
@@ -409,7 +416,7 @@ class Shell(QObject):
         if self.locked:
             return
         if cmd in ("Launcher", "Overview"):
-            self.d.show_overlay("spotlight" if cmd == "Launcher" else "overview")
+            self.d.show_overlay("launcher" if cmd == "Launcher" else "overview")
         elif cmd == "Control Center":
             self.d.show_overlay("quick")
         elif cmd == "Downloads":

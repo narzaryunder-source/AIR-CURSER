@@ -21,9 +21,15 @@ Item {
     function showOverlay(name) {
         overlay = overlay === name ? "" : name;
         if (overlay === "spotlight") {
+            search.expanded = false;
             query.text = "";
             shell.search("");
             query.forceActiveFocus();
+        }
+        if (overlay === "launcher") {
+            appQuery.text = "";
+            shell.search("");
+            appQuery.forceActiveFocus();
         }
         if (overlay === "overview")
             shell.capture();
@@ -454,11 +460,13 @@ Item {
         }
         Item {
             id: search
+            property bool expanded: false
+            readonly property bool showResults: expanded || query.text.trim().length > 0
             visible: root.overlay === "spotlight"
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.max(48, root.height * .18)
             width: Math.min(652, root.width - 40)
-            height: Math.min(465, root.height - y - 26)
+            height: showResults ? Math.min(465, root.height - y - 26) : 75
             Glass {
                 anchors.fill: parent
                 desktop: root
@@ -492,26 +500,31 @@ Item {
                         placeholderTextColor: root.sub
                         background: null
                         onTextChanged: shell.search(text)
-                        Keys.onDownPressed: results.currentIndex = Math.min(results.count - 1, results.currentIndex + 1)
+                        Keys.onDownPressed: {
+                            if (!search.showResults) search.expanded = true;
+                            else results.currentIndex = Math.min(results.count - 1, results.currentIndex + 1);
+                        }
                         Keys.onUpPressed: results.currentIndex = Math.max(0, results.currentIndex - 1)
                         onAccepted: {
-                            if (results.currentIndex >= 0)
+                            if (search.showResults && results.currentIndex >= 0)
                                 root.run(shell.results[results.currentIndex].target);
                         }
                     }
                     Info {
-                        text: "esc"
+                        text: search.showResults ? "esc" : "↓   Browse"
                         color: root.sub
                         font.pixelSize: 11
                     }
                 }
                 Rectangle {
+                    visible: search.showResults
                     Layout.fillWidth: true
                     height: 1
                     color: root.dark ? "#4098a8b7" : "#308297a5"
                 }
                 ListView {
                     id: results
+                    visible: search.showResults
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
@@ -571,6 +584,7 @@ Item {
                     }
                 }
                 RowLayout {
+                    visible: search.showResults
                     Layout.fillWidth: true
                     Info {
                         text: "↑ ↓   Select"
@@ -590,14 +604,106 @@ Item {
         }
 
         Item {
+            id: launcher
+            visible: root.overlay === "launcher"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.max(46, root.height * .15)
+            width: Math.min(720, root.width - 36)
+            height: Math.min(490, root.height - y - 40)
+            Glass {
+                anchors.fill: parent
+                desktop: root
+                corner: 26
+                density: root.dark ? 202 : 210
+            }
+            MouseArea { anchors.fill: parent }
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 22
+                spacing: 12
+                RowLayout {
+                    spacing: 12
+                    Glyph { width: 23; height: 23; symbol: "search"; ink: root.sub }
+                    TextField {
+                        id: appQuery
+                        Layout.fillWidth: true
+                        font.family: root.family
+                        font.pixelSize: 21
+                        color: root.ink
+                        placeholderText: "Search applications"
+                        placeholderTextColor: root.sub
+                        background: null
+                        onTextChanged: shell.search(text)
+                        onAccepted: { if (apps.currentItem) root.run(apps.currentItem.modelData.target); }
+                        Keys.onDownPressed: { apps.forceActiveFocus(); }
+                    }
+                }
+                GridView {
+                    id: apps
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    keyNavigationEnabled: true
+                    cellWidth: width / Math.max(1, Math.floor(width / 105))
+                    cellHeight: 92
+                    model: launcher.visible ? shell.results : []
+                    currentIndex: 0
+                    Keys.onReturnPressed: { if (currentItem) root.run(currentItem.modelData.target); }
+                    delegate: Item {
+                        required property var modelData
+                        required property int index
+                        width: apps.cellWidth
+                        height: apps.cellHeight
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 3
+                            radius: 13
+                            color: appHit.containsMouse || (apps.activeFocus && parent.GridView.isCurrentItem) ? root.selection : "transparent"
+                        }
+                        Image {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 7
+                            width: 44
+                            height: 44
+                            fillMode: Image.PreserveAspectFit
+                            source: modelData.art
+                        }
+                        Info {
+                            x: 3
+                            y: 56
+                            width: parent.width - 6
+                            text: modelData.label
+                            maximumLineCount: 2
+                            wrapMode: Text.Wrap
+                            horizontalAlignment: Text.AlignHCenter
+                            font.pixelSize: 12
+                        }
+                        Hit {
+                            id: appHit
+                            onClicked: root.run(modelData.target)
+                        }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: modelData.label
+                    }
+                    Info {
+                        anchors.centerIn: parent
+                        visible: parent.count === 0
+                        text: "No matching applications"
+                    }
+                }
+            }
+        }
+
+        Item {
             id: quick
             visible: root.overlay === "quick" || root.overlay === "notifications"
             width: Math.min(344, root.width - 26)
-            height: root.overlay === "quick" ? 306 : 268
+            height: root.overlay === "quick" ? 320 : 268
             anchors.right: parent.right
             anchors.rightMargin: 12
             y: 38
             Glass {
+                visible: root.overlay === "notifications"
                 anchors.fill: parent
                 desktop: root
                 density: root.dark ? 155 : 167
@@ -611,7 +717,8 @@ Item {
                 anchors.margins: 18
                 spacing: 10
                 Info {
-                    text: root.overlay === "quick" ? "Control Center" : "Notifications"
+                    visible: root.overlay === "notifications"
+                    text: "Notifications"
                     font.pixelSize: 19
                     font.weight: Font.DemiBold
                 }
@@ -623,35 +730,52 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Repeater {
-                        model: [["wireless", "Hotspot", shell.network, "hotspot"], ["phone", "Phone input", shell.receiver, "remote"], ["sun", "Appearance", root.dark ? "Dark" : "Light", "toggle-appearance"], ["grid", "Workspace", shell.spaceName, "next-space"]]
+                        model: [["wireless", "Hotspot", shell.network, "hotspot"], ["phone", "Phone input", shell.receiver, "remote"], ["sun", "Appearance", root.dark ? "Dark" : "Light", "toggle-appearance"], ["grid", "Workspace", shell.spaceName, "next-space"], ["display", "Display", "Windows settings", "settings:display"], ["sound", "Sound", "Windows settings", "settings:sound"]]
                         delegate: Rectangle {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.preferredWidth: 135
-                            radius: 12
-                            color: b.containsMouse ? "#558bc5e2" : (root.dark ? "#402b4051" : "#75ffffff")
-                            Column {
+                            radius: 23
+                            color: "transparent"
+                            Glass {
+                                anchors.fill: parent
+                                desktop: root
+                                corner: 23
+                                density: b.containsMouse ? 211 : 161
+                            }
+                            Row {
                                 anchors.left: parent.left
-                                anchors.leftMargin: 12
+                                anchors.leftMargin: 9
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 3
-                                Glyph {
-                                    width: 19
-                                    height: 19
-                                    symbol: modelData[0]
-                                    ink: root.dark ? "#ace0f8" : "#1c759e"
+                                spacing: 7
+                                Rectangle {
+                                    width: 31
+                                    height: 31
+                                    radius: 16
+                                    color: root.dark ? "#494e6476" : "#aaddebfa"
+                                    Glyph {
+                                        anchors.centerIn: parent
+                                        width: 18
+                                        height: 18
+                                        symbol: modelData[0]
+                                        ink: root.ink
+                                    }
                                 }
-                                Info {
-                                    text: modelData[1]
-                                    font.weight: Font.DemiBold
-                                    font.pixelSize: 13
-                                }
-                                Info {
-                                    text: modelData[2]
-                                    width: 123
-                                    font.pixelSize: 11
-                                    color: root.sub
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+                                    Info {
+                                        text: modelData[1]
+                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 13
+                                    }
+                                    Info {
+                                        text: modelData[2]
+                                        width: 91
+                                        font.pixelSize: 10
+                                        color: root.sub
+                                    }
                                 }
                             }
                             Hit {
@@ -688,14 +812,23 @@ Item {
                     Layout.fillWidth: true
                     Info {
                         text: root.overlay === "quick" ? shell.profileName : "AirCursor"
+                        style: root.overlay === "quick" ? Text.Raised : Text.Normal
+                        styleColor: "#6c0c2436"
                         font.pixelSize: 12
-                        color: root.sub
+                        color: root.overlay === "quick" ? "white" : root.sub
                         Layout.fillWidth: true
                     }
                     Button {
                         text: root.overlay === "quick" ? "Open Settings  ›" : "Done"
+                        id: quickDone
                         palette.buttonText: root.ink
-                        flat: true
+                        horizontalPadding: 14
+                        background: Rectangle {
+                            radius: height / 2
+                            color: root.dark ? "#ec344756" : "#e6edf4f8"
+                            border.width: 1
+                            border.color: quickDone.hovered ? root.selection : "#6cffffff"
+                        }
                         onClicked: root.overlay === "quick" ? root.run("Settings") : root.overlay = ""
                     }
                 }

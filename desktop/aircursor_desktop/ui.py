@@ -772,7 +772,7 @@ class Desktop(QMainWindow):
         if self.locked or name not in self.names:
             return
         if name in ("Overview", "Launcher"):
-            self.show_overlay("overview" if name == "Overview" else "spotlight")
+            self.show_overlay("overview" if name == "Overview" else "launcher")
             return
         if name in self.panel_restore_queue:
             self.panel_restore_queue.remove(name)

@@ -346,6 +346,17 @@ def test_spotlight_shows_shortcuts_while_start_catalog_is_pending(tmp_path, monk
         later, _ = pending.pop(surface.registered_apps)
         later([("AirCursor test app", "startapp:AirCursor.Test")])
         assert {shortcut, "startapp:AirCursor.Test"} <= {result["target"] for result in desk.shell.results}
+
+        installed = [(f"App {i}", f"startapp:app{i}") for i in range(70)]
+        desk.shell.index = installed
+        desk.shell.action("Launcher")
+        assert desk.view.rootObject().property("overlay") == "launcher"
+        desk.shell.search("App ")
+        assert {row["target"] for row in desk.shell.results} == {target for _, target in installed}
+        assert not desk.shell.file_timer.isActive()
+        desk.show_overlay("spotlight")
+        desk.shell.search("1+2")
+        assert any(row["target"] == "copy:3" for row in desk.shell.results)
     finally:
         desk.close()
         app.processEvents()

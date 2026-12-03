@@ -89,7 +89,7 @@ def main():
                 d.view.rootObject().setProperty("overlay", "")
             d.panels[name].close()
             QTest.qWait(240)
-        for mode, file in [("quick", "control-center"), ("spotlight", "spotlight")]:
+        for mode, file in [("quick", "control-center"), ("spotlight", "spotlight"), ("launcher", "launcher"), ("notifications", "notification-center")]:
             d.show_overlay(mode)
             grab(file + ".jpg")
             d.view.rootObject().setProperty("overlay", "")

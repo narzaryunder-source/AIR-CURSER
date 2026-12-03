@@ -79,6 +79,17 @@ Canvas {
                 let a = i * Math.PI / 4;
                 line([12 + 7 * Math.cos(a), 12 + 7 * Math.sin(a), 12 + 10 * Math.cos(a), 12 + 10 * Math.sin(a)]);
             }
+        } else if (symbol === "display") {
+            c.strokeRect(2, 4, 20, 13);
+            line([12, 17, 12, 20]);
+            line([7, 20, 17, 20]);
+        } else if (symbol === "sound") {
+            line([3, 9, 7, 9, 12, 5, 12, 19, 7, 15, 3, 15, 3, 9]);
+            for (let r of [5, 9]) {
+                c.beginPath();
+                c.arc(12, 12, r, -.8, .8);
+                c.stroke();
+            }
         } else if (symbol === "phone") {
             c.strokeRect(6, 2, 12, 20);
             line([10, 18, 14, 18]);
