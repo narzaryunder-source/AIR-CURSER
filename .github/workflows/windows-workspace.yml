@@ -151,6 +151,14 @@ jobs:
           run-id: ${{ inputs.verified_run }}
           github-token: ${{ github.token }}
           path: artifacts
+      - name: Read the Windows release report generator
+        if: inputs.draft_windows_tag == 'windows-v2.5.0-rc.1'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: publication
+          sparse-checkout: desktop/tools
+          persist-credentials: false
       - name: Verify installer and stage public downloads
         run: |
           set -euo pipefail
@@ -170,5 +178,10 @@ jobs:
           if [[ "$RELEASE_TAG" == windows-v2.4.1-rc.1 || "$RELEASE_TAG" == windows-v2.5.0-rc.1 ]]; then
             jq -e '.width == 1920 and .height == 1080 and .duration_seconds >= 120 and .duration_seconds <= 180' artifacts/windows-demo/demo-verification.json
             cp artifacts/windows-demo/{Air-macOS-Demo.mp4,demo-verification.json} stage/
+          fi
+          if [[ "$RELEASE_TAG" == windows-v2.5.0-rc.1 ]]; then
+            job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.name == "windows" and .conclusion == "success") | .id')
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > "$RUNNER_TEMP/native-checks.txt" || true
+            python publication/desktop/tools/tahoe_release_report.py
           fi
           gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber stage/*
