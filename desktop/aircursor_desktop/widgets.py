@@ -111,8 +111,11 @@ class Workers(QObject):
         callback(result)
 
 
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+
+
 def asset(name):
-    return str(Path(__file__).resolve().parent.parent / "assets" / name)
+    return str(ASSETS / name)
 
 
 def system_link(parent, uri):

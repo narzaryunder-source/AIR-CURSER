@@ -159,7 +159,7 @@ class Controls(QObject):
         memory.setCurrentText({None: "Automatic", True: "On", False: "Off"}.get(selected, "Automatic"))
         memory.currentTextChanged.connect(lambda value: desk.preference("low_memory", options[value]))
         row(bl, label("Low-memory mode"), memory).addStretch()
-        memory_help = label("On PCs with up to 2 GiB of RAM, Automatic reduces effects and opens saved windows only when selected.")
+        memory_help = label("On PCs with up to 4 GiB of RAM or 1.5 GiB or less available at launch, Automatic reduces effects and opens saved windows only when selected.")
         memory_help.setWordWrap(True)
         bl.addWidget(memory_help)
         self.metrics = label("")

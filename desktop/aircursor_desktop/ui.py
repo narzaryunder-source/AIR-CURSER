@@ -30,6 +30,7 @@ from .memory import low_memory
 from .server import RemoteHost
 from .settings import Settings
 from .scheduled import Scheduler
+from .shell_icons import ShellIcons
 from .surface import Shell
 from .taskbar import Taskbar
 from . import desktop_integration, session
@@ -113,6 +114,7 @@ class Desktop(QMainWindow):
         self.view.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
         self.view.setClearColor(QColor("#203445"))
         self.view.engine().addImageProvider("material", self.material)
+        self.view.engine().addImageProvider("shell-icons", ShellIcons())
         self.view.rootContext().setContextProperty("shell", self.shell)
         self.view.setSource(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Shell.qml")))
         if self.view.status() == QQuickWidget.Status.Error:

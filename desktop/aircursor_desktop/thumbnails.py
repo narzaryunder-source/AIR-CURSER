@@ -44,6 +44,7 @@ class Thumbnail(QRunnable):
 class FileModel(QFileSystemModel):
     def __init__(self, parent):
         super().__init__(parent)
+        self.setOption(QFileSystemModel.Option.DontUseCustomDirectoryIcons)
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(2)
         self.cache = OrderedDict()

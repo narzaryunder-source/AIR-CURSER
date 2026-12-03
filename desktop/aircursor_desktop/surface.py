@@ -2,7 +2,6 @@
 
 from datetime import datetime
 from functools import lru_cache
-from hashlib import sha256
 import os
 from pathlib import Path
 import time
@@ -206,22 +205,10 @@ class Shell(QObject):
         return list(visible.values())
 
     def window_art(self, window):
-        from PySide6.QtCore import QFileInfo
-        from PySide6.QtWidgets import QFileIconProvider
-
         path = window["path"]
-        if not path:
+        if not path or path.startswith(("//", "\\\\")):
             return self.art("Overview")
-        key = "icon-" + sha256(os.fsencode(path)).hexdigest()
-        if key not in self.d.material.previews:
-            im = QFileIconProvider().icon(QFileInfo(window["path"])).pixmap(80, 80).toImage()
-            if not im.isNull():
-                cache = self.d.material.previews
-                icons = [name for name in cache if name.startswith("icon-")]
-                if len(icons) >= 64:
-                    del cache[icons[0]]
-                cache[key] = im
-        return "image://material/preview/" + key if key in self.d.material.previews else self.art("Overview")
+        return "image://shell-icons/" + os.fsencode(path).hex()
 
     def path_art(self, path):
         if path.startswith(("//", "\\\\")):
@@ -253,9 +240,7 @@ class Shell(QObject):
         if self.locked:
             return
         preview = self.d.material.previews
-        for key in list(preview):
-            if not key.startswith("icon-"):
-                del preview[key]
+        preview.clear()
         self.previews = []
         stamp = time.monotonic_ns()
         for name, space in self.d.opened.items():
@@ -283,9 +268,7 @@ class Shell(QObject):
     def cover(self, name):
         if name != "overview" and self.previews:
             self.previews.clear()
-            for key in list(self.d.material.previews):
-                if not key.startswith("icon-"):
-                    del self.d.material.previews[key]
+            self.d.material.previews.clear()
             self.windowsChanged.emit()
         if self.locked:
             self.covered.clear()

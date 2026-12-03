@@ -4,7 +4,7 @@ AirCursor opens full screen in your signed-in Windows session. Choose **Return t
 
 On Windows, full screen covers the monitor while the workspace or one of its app windows has focus. Switch to another Windows app or press **F11** to return to the normal Windows taskbar.
 
-**Settings → Performance → Low-memory mode** is automatic on PCs reporting up to 2 GiB. You can turn it on manually on other PCs. It reduces wallpaper resolution, animations and background work. Saved windows remain in the Dock for manual opening. Air Browser defers saved pages and releases eligible idle tabs sooner. Restart the desktop and standalone browser to apply window and browser changes to already open windows.
+**Settings → Performance → Low-memory mode** is automatic on PCs reporting up to 4 GiB of RAM or 1.5 GiB or less available at launch. You can turn it on manually on other PCs. It reduces wallpaper resolution, animations and background work. Saved windows remain in the Dock for manual opening. Air Browser defers saved pages and releases eligible idle tabs sooner. Restart the desktop and standalone browser to apply window and browser changes to already open windows.
 
 Turn on **Settings → Workspace → Start AirCursor at Windows sign-in** to open AirCursor full screen after signing in. This setting is off on new installations. Use **Switch to Windows** or **Ctrl+Alt+Shift+A** to minimize AirCursor. Click AirCursor on the Windows taskbar or press the shortcut again to return to the same workspace and app panels. Windows reserves the shortcut for one application at a time. If a dialog is waiting for your input, close it or use Windows **Alt+Tab**.
 
@@ -16,7 +16,7 @@ Open **Settings → Workspace → Enable Air macOS** in an installed copy. The d
 
 ## Install AirCursor for Windows
 
-1. Download `AirCursor-Windows.exe` and `SHA256SUMS.txt` from the [Windows 2.5.0 RC 1 download page](https://github.com/narzaryunder-source/AIR-CURSER/releases/tag/windows-v2.5.0-rc.1).
+1. Download `AirCursor-Windows.exe` and `SHA256SUMS.txt` from the [Windows 2.5.1 RC 1 download page](https://github.com/narzaryunder-source/AIR-CURSER/releases/tag/windows-v2.5.1-rc.1).
 2. In PowerShell, run `Get-FileHash .\AirCursor-Windows.exe -Algorithm SHA256` and compare the digest. The installer is unsigned.
 3. Close any running AirCursor instance. Run the installer in your normal Windows account. It installs the x64 application under `%LOCALAPPDATA%\Programs\AirCursor` and adds **AirCursor** to Start. It includes Python, Qt Quick, Qt WebEngine, the Chromium helper, mDNS discovery and the Windows receiver. Allow approximately 600 MiB of free space for the installed application, plus space for browser data, downloads and any optional AI runtime and model.
 4. Open **AirCursor** from Start to go directly to the workspace. Upgrades keep the settings in `%APPDATA%\AirCursor\settings.json`.

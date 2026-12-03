@@ -1,3 +1,7 @@
+# Windows 2.5.1 RC 1
+
+AirCursor loads the contents of Spotlight, the launcher, Control Center and Overview when opened and releases them on dismissal. Installed application icons load off the interface thread. Files skips Windows lookups for custom folder icons that it already draws itself. Automatic low-memory mode now applies to Windows computers with up to 4 GiB of RAM or 1.5 GiB or less available. Saved applications remain available in the Dock, and an explicit low-memory preference takes priority.
+
 # Windows 2.5.0 RC 1
 
 The workspace adds a licensed Sand Harbor photograph, a transparent desktop menu bar, Regular, Clear and Tinted glass, local wallpaper and icon import, installed application icons, and an Air Browser start page that follows the selected desktop scene. Existing saved wallpaper selections take precedence. AirCursor can open directly or require an optional master passphrase and authenticator protected by the signed-in Windows account. Desktop mode retains its independent recovery program and emergency shortcut.

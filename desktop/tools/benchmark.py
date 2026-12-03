@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("mode", choices=[
     "policy", "association", "receiver", "startup", "dock", "materials", "tabs",
-    "browser_menus", "workspace", "store", "catalog", "settings_write", "ai_reply", "photo_export",
+    "browser_menus", "dock_icons", "workspace", "store", "catalog", "settings_write", "ai_reply", "photo_export",
 ])
 parser.add_argument("--source", type=Path, default=ROOT)
 parser.add_argument("--notification", action="store_true")
@@ -497,6 +497,33 @@ def materials():
             assert (frame.width(), frame.height()) == (width, height)
         result[f"{width}x{height}_median_cpu_ms"] = round(statistics.median(samples), 2)
     return result
+
+
+def dock_icons():
+    if os.name != "nt":
+        return {"available": False}
+    from PySide6.QtWidgets import QApplication
+    from aircursor_desktop.ui import Desktop
+    from aircursor_desktop.settings import Settings
+
+    app = QApplication([])
+    with tempfile.TemporaryDirectory() as folder:
+        os.environ["AIRCURSOR_HOME"] = folder
+        desk = Desktop(Settings())
+        try:
+            system = Path(os.environ["SystemRoot"]) / "System32"
+            paths = [system / (name + ".exe") for name in
+                     ("cmd", "notepad", "msinfo32", "regedt32", "taskmgr", "whoami", "where", "hostname")]
+            paths = [str(path) for path in paths if path.is_file()]
+            assert len(paths) >= 5
+            start = time.perf_counter()
+            urls = [desk.shell.window_art({"path": path, "pid": 0}) for path in paths]
+            elapsed = time.perf_counter() - start
+            assert all(urls)
+            return {"icons": len(paths), "ui_thread_ms": round(elapsed * 1000, 3)}
+        finally:
+            desk.close()
+            app.processEvents()
 
 
 def catalog():

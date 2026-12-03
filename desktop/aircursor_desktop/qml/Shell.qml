@@ -20,17 +20,8 @@ Item {
     property string family: Qt.platform.os === "windows" ? "Segoe UI Variable" : "DejaVu Sans"
     function showOverlay(name) {
         overlay = overlay === name ? "" : name;
-        if (overlay === "spotlight") {
-            search.expanded = false;
-            query.text = "";
+        if (overlay === "spotlight" || overlay === "launcher")
             shell.search("");
-            query.forceActiveFocus();
-        }
-        if (overlay === "launcher") {
-            appQuery.text = "";
-            shell.search("");
-            appQuery.forceActiveFocus();
-        }
         if (overlay === "overview")
             shell.capture();
         if (!overlay)
@@ -458,445 +449,465 @@ Item {
                 root.forceActiveFocus();
             }
         }
-        Item {
-            id: search
-            property bool expanded: false
-            readonly property bool showResults: expanded || query.text.trim().length > 0
-            visible: root.overlay === "spotlight"
+        Loader {
+            id: searchLoader
+            objectName: "searchLoader"
+            active: root.overlay === "spotlight"
+            focus: active
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.max(48, root.height * .18)
             width: Math.min(652, root.width - 40)
-            height: showResults ? Math.min(465, root.height - y - 26) : 75
-            Glass {
-                anchors.fill: parent
-                desktop: root
-                corner: 22
-                density: root.dark ? 186 : 195
-            }
-            MouseArea {
-                anchors.fill: parent
-            }
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 15
-                spacing: 7
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 45
-                    spacing: 11
-                    Glyph {
-                        width: 24
-                        height: 24
-                        symbol: "search"
-                        ink: root.sub
-                    }
-                    TextField {
-                        id: query
+            sourceComponent: Item {
+                id: search
+                Component.onCompleted: query.forceActiveFocus()
+                property bool expanded: false
+                readonly property bool showResults: expanded || query.text.trim().length > 0
+                implicitHeight: showResults ? Math.min(465, root.height - searchLoader.y - 26) : 75
+                Glass {
+                    anchors.fill: parent
+                    desktop: root
+                    corner: 22
+                    density: root.dark ? 186 : 195
+                }
+                MouseArea {
+                    anchors.fill: parent
+                }
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 15
+                    spacing: 7
+                    RowLayout {
                         Layout.fillWidth: true
-                        font.family: root.family
-                        font.pixelSize: 23
-                        color: root.ink
-                        placeholderText: "Search AirCursor"
-                        placeholderTextColor: root.sub
-                        background: null
-                        onTextChanged: shell.search(text)
-                        Keys.onDownPressed: {
-                            if (!search.showResults) search.expanded = true;
-                            else results.currentIndex = Math.min(results.count - 1, results.currentIndex + 1);
+                        Layout.preferredHeight: 45
+                        spacing: 11
+                        Glyph {
+                            width: 24
+                            height: 24
+                            symbol: "search"
+                            ink: root.sub
                         }
-                        Keys.onUpPressed: results.currentIndex = Math.max(0, results.currentIndex - 1)
-                        onAccepted: {
-                            if (search.showResults && results.currentIndex >= 0)
-                                root.run(shell.results[results.currentIndex].target);
-                        }
-                    }
-                    Info {
-                        text: search.showResults ? "esc" : "↓   Browse"
-                        color: root.sub
-                        font.pixelSize: 11
-                    }
-                }
-                Rectangle {
-                    visible: search.showResults
-                    Layout.fillWidth: true
-                    height: 1
-                    color: root.dark ? "#4098a8b7" : "#308297a5"
-                }
-                ListView {
-                    id: results
-                    visible: search.showResults
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    model: shell.results
-                    section.property: "group"
-                    section.delegate: Info {
-                        required property string section
-                        width: results.width
-                        height: 21
-                        text: section
-                        color: root.sub
-                        font.weight: Font.DemiBold
-                        font.pixelSize: 11
-                        leftPadding: 9
-                    }
-                    currentIndex: 0
-                    spacing: 2
-                    delegate: Rectangle {
-                        required property var modelData
-                        required property int index
-                        width: results.width
-                        height: 41
-                        radius: 8
-                        color: ListView.isCurrentItem ? root.selection : "transparent"
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 12
-                            spacing: 10
-                            Image {
-                                source: modelData.art
-                                Layout.preferredWidth: 30
-                                Layout.preferredHeight: 30
+                        TextField {
+                            id: query
+                            Layout.fillWidth: true
+                            font.family: root.family
+                            font.pixelSize: 23
+                            color: root.ink
+                            placeholderText: "Search AirCursor"
+                            placeholderTextColor: root.sub
+                            background: null
+                            onTextChanged: shell.search(text)
+                            Keys.onDownPressed: {
+                                if (!search.showResults) search.expanded = true;
+                                else results.currentIndex = Math.min(results.count - 1, results.currentIndex + 1);
                             }
-                            Info {
-                                text: modelData.label
-                                Layout.fillWidth: true
-                                font.pixelSize: 14
-                            }
-                            Info {
-                                text: modelData.kind
-                                color: root.sub
-                                font.pixelSize: 11
+                            Keys.onUpPressed: results.currentIndex = Math.max(0, results.currentIndex - 1)
+                            onAccepted: {
+                                if (search.showResults && results.currentIndex >= 0)
+                                    root.run(shell.results[results.currentIndex].target);
                             }
                         }
-                        Hit {
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            onClicked: e => {
-                                if (e.button === Qt.RightButton) {
-                                    shell.pinResult(modelData.target);
-                                } else {
-                                    results.currentIndex = index;
-                                    root.run(modelData.target);
+                        Info {
+                            text: search.showResults ? "esc" : "↓   Browse"
+                            color: root.sub
+                            font.pixelSize: 11
+                        }
+                    }
+                    Rectangle {
+                        visible: search.showResults
+                        Layout.fillWidth: true
+                        height: 1
+                        color: root.dark ? "#4098a8b7" : "#308297a5"
+                    }
+                    ListView {
+                        id: results
+                        visible: search.showResults
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        model: shell.results
+                        section.property: "group"
+                        section.delegate: Info {
+                            required property string section
+                            width: results.width
+                            height: 21
+                            text: section
+                            color: root.sub
+                            font.weight: Font.DemiBold
+                            font.pixelSize: 11
+                            leftPadding: 9
+                        }
+                        currentIndex: 0
+                        spacing: 2
+                        delegate: Rectangle {
+                            required property var modelData
+                            required property int index
+                            width: results.width
+                            height: 41
+                            radius: 8
+                            color: ListView.isCurrentItem ? root.selection : "transparent"
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 12
+                                spacing: 10
+                                Image {
+                                    source: modelData.art
+                                    Layout.preferredWidth: 30
+                                    Layout.preferredHeight: 30
+                                }
+                                Info {
+                                    text: modelData.label
+                                    Layout.fillWidth: true
+                                    font.pixelSize: 14
+                                }
+                                Info {
+                                    text: modelData.kind
+                                    color: root.sub
+                                    font.pixelSize: 11
+                                }
+                            }
+                            Hit {
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onClicked: e => {
+                                    if (e.button === Qt.RightButton) {
+                                        shell.pinResult(modelData.target);
+                                    } else {
+                                        results.currentIndex = index;
+                                        root.run(modelData.target);
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                RowLayout {
-                    visible: search.showResults
-                    Layout.fillWidth: true
-                    Info {
-                        text: "↑ ↓   Select"
-                        color: root.sub
-                        font.pixelSize: 11
-                    }
-                    Item {
+                    RowLayout {
+                        visible: search.showResults
                         Layout.fillWidth: true
-                    }
-                    Info {
-                        text: "↵   Open"
-                        color: root.sub
-                        font.pixelSize: 11
+                        Info {
+                            text: "↑ ↓   Select"
+                            color: root.sub
+                            font.pixelSize: 11
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                        Info {
+                            text: "↵   Open"
+                            color: root.sub
+                            font.pixelSize: 11
+                        }
                     }
                 }
             }
         }
 
-        Item {
-            id: launcher
-            visible: root.overlay === "launcher"
+        Loader {
+            id: launcherLoader
+            objectName: "launcherLoader"
+            active: root.overlay === "launcher"
+            focus: active
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.max(46, root.height * .15)
             width: Math.min(720, root.width - 36)
             height: Math.min(490, root.height - y - 40)
-            Glass {
-                anchors.fill: parent
-                desktop: root
-                corner: 26
-                density: root.dark ? 202 : 210
-            }
-            MouseArea { anchors.fill: parent }
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 22
-                spacing: 12
-                RowLayout {
-                    spacing: 12
-                    Glyph { width: 23; height: 23; symbol: "search"; ink: root.sub }
-                    TextField {
-                        id: appQuery
-                        Layout.fillWidth: true
-                        font.family: root.family
-                        font.pixelSize: 21
-                        color: root.ink
-                        placeholderText: "Search applications"
-                        placeholderTextColor: root.sub
-                        background: null
-                        onTextChanged: shell.search(text)
-                        onAccepted: { if (apps.currentItem) root.run(apps.currentItem.modelData.target); }
-                        Keys.onDownPressed: { apps.forceActiveFocus(); }
-                    }
+            sourceComponent: Item {
+                id: launcher
+                Component.onCompleted: appQuery.forceActiveFocus()
+                Glass {
+                    anchors.fill: parent
+                    desktop: root
+                    corner: 26
+                    density: root.dark ? 202 : 210
                 }
-                GridView {
-                    id: apps
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    keyNavigationEnabled: true
-                    cellWidth: width / Math.max(1, Math.floor(width / 105))
-                    cellHeight: 92
-                    model: launcher.visible ? shell.results : []
-                    currentIndex: 0
-                    Keys.onReturnPressed: { if (currentItem) root.run(currentItem.modelData.target); }
-                    delegate: Item {
-                        required property var modelData
-                        required property int index
-                        width: apps.cellWidth
-                        height: apps.cellHeight
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 3
-                            radius: 13
-                            color: appHit.containsMouse || (apps.activeFocus && parent.GridView.isCurrentItem) ? root.selection : "transparent"
+                MouseArea { anchors.fill: parent }
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 22
+                    spacing: 12
+                    RowLayout {
+                        spacing: 12
+                        Glyph { width: 23; height: 23; symbol: "search"; ink: root.sub }
+                        TextField {
+                            id: appQuery
+                            Layout.fillWidth: true
+                            font.family: root.family
+                            font.pixelSize: 21
+                            color: root.ink
+                            placeholderText: "Search applications"
+                            placeholderTextColor: root.sub
+                            background: null
+                            onTextChanged: shell.search(text)
+                            onAccepted: { if (apps.currentItem) root.run(apps.currentItem.modelData.target); }
+                            Keys.onDownPressed: { apps.forceActiveFocus(); }
                         }
-                        Image {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: 7
-                            width: 44
-                            height: 44
-                            fillMode: Image.PreserveAspectFit
-                            source: modelData.art
+                    }
+                    GridView {
+                        id: apps
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        keyNavigationEnabled: true
+                        cellWidth: width / Math.max(1, Math.floor(width / 105))
+                        cellHeight: 92
+                        model: launcher.visible ? shell.results : []
+                        currentIndex: 0
+                        Keys.onReturnPressed: { if (currentItem) root.run(currentItem.modelData.target); }
+                        delegate: Item {
+                            required property var modelData
+                            required property int index
+                            width: apps.cellWidth
+                            height: apps.cellHeight
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 3
+                                radius: 13
+                                color: appHit.containsMouse || (apps.activeFocus && parent.GridView.isCurrentItem) ? root.selection : "transparent"
+                            }
+                            Image {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 7
+                                width: 44
+                                height: 44
+                                fillMode: Image.PreserveAspectFit
+                                source: modelData.art
+                            }
+                            Info {
+                                x: 3
+                                y: 56
+                                width: parent.width - 6
+                                text: modelData.label
+                                maximumLineCount: 2
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: Text.AlignHCenter
+                                font.pixelSize: 12
+                            }
+                            Hit {
+                                id: appHit
+                                onClicked: root.run(modelData.target)
+                            }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.label
                         }
                         Info {
-                            x: 3
-                            y: 56
-                            width: parent.width - 6
-                            text: modelData.label
-                            maximumLineCount: 2
-                            wrapMode: Text.Wrap
-                            horizontalAlignment: Text.AlignHCenter
-                            font.pixelSize: 12
+                            anchors.centerIn: parent
+                            visible: parent.count === 0
+                            text: "No matching applications"
                         }
-                        Hit {
-                            id: appHit
-                            onClicked: root.run(modelData.target)
-                        }
-                        Accessible.role: Accessible.Button
-                        Accessible.name: modelData.label
-                    }
-                    Info {
-                        anchors.centerIn: parent
-                        visible: parent.count === 0
-                        text: "No matching applications"
                     }
                 }
             }
         }
 
-        Item {
-            id: quick
-            visible: root.overlay === "quick" || root.overlay === "notifications"
+        Loader {
+            id: quickLoader
+            objectName: "quickLoader"
+            active: root.overlay === "quick" || root.overlay === "notifications"
+            focus: active
             width: Math.min(344, root.width - 26)
             height: root.overlay === "quick" ? 320 : 268
             anchors.right: parent.right
             anchors.rightMargin: 12
             y: 38
-            Glass {
-                visible: root.overlay === "notifications"
-                anchors.fill: parent
-                desktop: root
-                density: root.dark ? 155 : 167
-                corner: 24
-            }
-            MouseArea {
-                anchors.fill: parent
-            }
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 18
-                spacing: 10
-                Info {
+            sourceComponent: Item {
+                id: quick
+                Glass {
                     visible: root.overlay === "notifications"
-                    text: "Notifications"
-                    font.pixelSize: 19
-                    font.weight: Font.DemiBold
+                    anchors.fill: parent
+                    desktop: root
+                    density: root.dark ? 155 : 167
+                    corner: 24
                 }
-                GridLayout {
-                    visible: root.overlay === "quick"
-                    columns: 2
-                    columnSpacing: 8
-                    rowSpacing: 8
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Repeater {
-                        model: [["wireless", "Hotspot", shell.network, "hotspot"], ["phone", "Phone input", shell.receiver, "remote"], ["sun", "Appearance", root.dark ? "Dark" : "Light", "toggle-appearance"], ["grid", "Workspace", shell.spaceName, "next-space"], ["display", "Display", "Windows settings", "settings:display"], ["sound", "Sound", "Windows settings", "settings:sound"]]
-                        delegate: Rectangle {
-                            required property var modelData
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Layout.preferredWidth: 135
-                            radius: 23
-                            color: "transparent"
-                            Glass {
-                                anchors.fill: parent
-                                desktop: root
-                                corner: 23
-                                density: b.containsMouse ? 211 : 161
-                            }
-                            Row {
-                                anchors.left: parent.left
-                                anchors.leftMargin: 9
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 7
-                                Rectangle {
-                                    width: 31
-                                    height: 31
-                                    radius: 16
-                                    color: root.dark ? "#494e6476" : "#aaddebfa"
-                                    Glyph {
-                                        anchors.centerIn: parent
-                                        width: 18
-                                        height: 18
-                                        symbol: modelData[0]
-                                        ink: root.ink
-                                    }
-                                }
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-                                    Info {
-                                        text: modelData[1]
-                                        font.weight: Font.DemiBold
-                                        font.pixelSize: 13
-                                    }
-                                    Info {
-                                        text: modelData[2]
-                                        width: 91
-                                        font.pixelSize: 10
-                                        color: root.sub
-                                    }
-                                }
-                            }
-                            Hit {
-                                id: b
-                                onClicked: root.run(modelData[3])
-                            }
-                        }
-                    }
+                MouseArea {
+                    anchors.fill: parent
                 }
-                ListView {
-                    visible: root.overlay === "notifications"
-                    Layout.fillHeight: true
-                    Layout.fillWidth: true
-                    clip: true
-                    model: shell.notes
-                    delegate: Info {
-                        required property string modelData
-                        text: modelData
-                        width: ListView.view.width
-                        wrapMode: Text.WordWrap
-                        font.pixelSize: 13
-                        topPadding: 6
-                        bottomPadding: 6
-                    }
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 18
+                    spacing: 10
                     Info {
-                        visible: parent.count === 0
-                        anchors.centerIn: parent
-                        text: "No new notifications"
-                        color: root.sub
-                        font.pixelSize: 13
+                        visible: root.overlay === "notifications"
+                        text: "Notifications"
+                        font.pixelSize: 19
+                        font.weight: Font.DemiBold
                     }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Info {
-                        text: root.overlay === "quick" ? shell.profileName : "AirCursor"
-                        style: root.overlay === "quick" ? Text.Raised : Text.Normal
-                        styleColor: "#6c0c2436"
-                        font.pixelSize: 12
-                        color: root.overlay === "quick" ? "white" : root.sub
+                    GridLayout {
+                        visible: root.overlay === "quick"
+                        columns: 2
+                        columnSpacing: 8
+                        rowSpacing: 8
                         Layout.fillWidth: true
-                    }
-                    Button {
-                        text: root.overlay === "quick" ? "Open Settings  ›" : "Done"
-                        id: quickDone
-                        palette.buttonText: root.ink
-                        horizontalPadding: 14
-                        background: Rectangle {
-                            radius: height / 2
-                            color: root.dark ? "#ec344756" : "#e6edf4f8"
-                            border.width: 1
-                            border.color: quickDone.hovered ? root.selection : "#6cffffff"
+                        Layout.fillHeight: true
+                        Repeater {
+                            model: [["wireless", "Hotspot", shell.network, "hotspot"], ["phone", "Phone input", shell.receiver, "remote"], ["sun", "Appearance", root.dark ? "Dark" : "Light", "toggle-appearance"], ["grid", "Workspace", shell.spaceName, "next-space"], ["display", "Display", "Windows settings", "settings:display"], ["sound", "Sound", "Windows settings", "settings:sound"]]
+                            delegate: Rectangle {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredWidth: 135
+                                radius: 23
+                                color: "transparent"
+                                Glass {
+                                    anchors.fill: parent
+                                    desktop: root
+                                    corner: 23
+                                    density: b.containsMouse ? 211 : 161
+                                }
+                                Row {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 9
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 7
+                                    Rectangle {
+                                        width: 31
+                                        height: 31
+                                        radius: 16
+                                        color: root.dark ? "#494e6476" : "#aaddebfa"
+                                        Glyph {
+                                            anchors.centerIn: parent
+                                            width: 18
+                                            height: 18
+                                            symbol: modelData[0]
+                                            ink: root.ink
+                                        }
+                                    }
+                                    Column {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 2
+                                        Info {
+                                            text: modelData[1]
+                                            font.weight: Font.DemiBold
+                                            font.pixelSize: 13
+                                        }
+                                        Info {
+                                            text: modelData[2]
+                                            width: 91
+                                            font.pixelSize: 10
+                                            color: root.sub
+                                        }
+                                    }
+                                }
+                                Hit {
+                                    id: b
+                                    onClicked: root.run(modelData[3])
+                                }
+                            }
                         }
-                        onClicked: root.overlay === "quick" ? root.run("Settings") : root.overlay = ""
+                    }
+                    ListView {
+                        visible: root.overlay === "notifications"
+                        Layout.fillHeight: true
+                        Layout.fillWidth: true
+                        clip: true
+                        model: shell.notes
+                        delegate: Info {
+                            required property string modelData
+                            text: modelData
+                            width: ListView.view.width
+                            wrapMode: Text.WordWrap
+                            font.pixelSize: 13
+                            topPadding: 6
+                            bottomPadding: 6
+                        }
+                        Info {
+                            visible: parent.count === 0
+                            anchors.centerIn: parent
+                            text: "No new notifications"
+                            color: root.sub
+                            font.pixelSize: 13
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Info {
+                            text: root.overlay === "quick" ? shell.profileName : "AirCursor"
+                            style: root.overlay === "quick" ? Text.Raised : Text.Normal
+                            styleColor: "#6c0c2436"
+                            font.pixelSize: 12
+                            color: root.overlay === "quick" ? "white" : root.sub
+                            Layout.fillWidth: true
+                        }
+                        Button {
+                            text: root.overlay === "quick" ? "Open Settings  ›" : "Done"
+                            id: quickDone
+                            palette.buttonText: root.ink
+                            horizontalPadding: 14
+                            background: Rectangle {
+                                radius: height / 2
+                                color: root.dark ? "#ec344756" : "#e6edf4f8"
+                                border.width: 1
+                                border.color: quickDone.hovered ? root.selection : "#6cffffff"
+                            }
+                            onClicked: root.overlay === "quick" ? root.run("Settings") : root.overlay = ""
+                        }
                     }
                 }
             }
         }
 
-        Rectangle {
+        Loader {
+            id: overviewLoader
+            objectName: "overviewLoader"
+            active: root.overlay === "overview"
+            focus: active
             anchors.fill: parent
-            visible: root.overlay === "overview"
-            color: "#b71b2935"
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 34
-                spacing: 20
-                RowLayout {
-                    Layout.fillWidth: true
-                    WhiteText {
-                        text: "Window overview"
-                        font.pixelSize: 24
-                    }
-                    Item {
+            sourceComponent: Rectangle {
+                color: "#b71b2935"
+                ColumnLayout {
+                        anchors.margins: 34
+                    spacing: 20
+                    RowLayout {
                         Layout.fillWidth: true
+                        WhiteText {
+                            text: "Window overview"
+                            font.pixelSize: 24
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                        Button {
+                            text: "Workspace 1"
+                            onClicked: root.run("space:1")
+                        }
+                        Button {
+                            text: "Workspace 2"
+                            onClicked: root.run("space:2")
+                        }
+                        Button {
+                            text: "Done"
+                            onClicked: root.overlay = ""
+                        }
                     }
-                    Button {
-                        text: "Workspace 1"
-                        onClicked: root.run("space:1")
-                    }
-                    Button {
-                        text: "Workspace 2"
-                        onClicked: root.run("space:2")
-                    }
-                    Button {
-                        text: "Done"
-                        onClicked: root.overlay = ""
-                    }
-                }
-                GridView {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    model: shell.windows
-                    cellWidth: Math.min(330, width / 2)
-                    cellHeight: 220
-                    delegate: Item {
-                        required property var modelData
-                        width: GridView.view.cellWidth - 16
-                        height: 202
-                        Image {
-                            anchors.fill: parent
-                            anchors.bottomMargin: 29
-                            source: modelData.preview
-                            fillMode: Image.PreserveAspectFit
-                            cache: false
+                    GridView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        model: shell.windows
+                        cellWidth: Math.min(330, width / 2)
+                        cellHeight: 220
+                        delegate: Item {
+                            required property var modelData
+                            width: GridView.view.cellWidth - 16
+                            height: 202
+                            Image {
+                                                anchors.bottomMargin: 29
+                                source: modelData.preview
+                                fillMode: Image.PreserveAspectFit
+                                cache: false
+                            }
+                            WhiteText {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                text: modelData.label
+                                font.pixelSize: 13
+                            }
+                            Hit {
+                                onClicked: root.run(modelData.target)
+                            }
                         }
                         WhiteText {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            text: modelData.label
-                            font.pixelSize: 13
+                            anchors.centerIn: parent
+                            visible: parent.count === 0
+                            text: "No open windows"
+                            font.pixelSize: 16
                         }
-                        Hit {
-                            onClicked: root.run(modelData.target)
-                        }
-                    }
-                    WhiteText {
-                        anchors.centerIn: parent
-                        visible: parent.count === 0
-                        text: "No open windows"
-                        font.pixelSize: 16
                     }
                 }
             }
