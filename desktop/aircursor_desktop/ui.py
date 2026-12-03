@@ -44,6 +44,9 @@ class Desktop(QMainWindow):
     def __init__(self, settings=None, *, safe_mode=False):
         super().__init__()
         self.s = settings or Settings()
+        self.auth_file = Path(self.s.path).with_name("workspace-auth.json")
+        self.authenticated = False
+        self.checked_ticket = False
         self.safe_mode = safe_mode
         self.low_memory = low_memory(self.s)
         self.taskbar = Taskbar()
@@ -191,13 +194,40 @@ class Desktop(QMainWindow):
             return
         interactive = session.interactive_desktop()
         if self.locked and interactive:
-            self.workspace()
+            if not self.auth_file.exists() or self.authenticated:
+                self.workspace()
+            elif not self.checked_ticket:
+                self.checked_ticket = True
+                try:
+                    if self.auth_gate().trusted():
+                        self.authenticated = True
+                        self.workspace()
+                except (OSError, ValueError):
+                    pass
         elif not self.locked:
+            if not interactive and not self.session_watching and self.auth_file.exists():
+                self.suspend_workspace()
+                return
             paused = not interactive or (os.name == "nt" and not self.session_watching)
             if paused != self.host.paused:
                 self.host.paused = paused
             if self.ai_tasks.active != (interactive and not self.safe_mode):
                 self.ai_tasks.activate(interactive and not self.safe_mode)
+
+    def auth_gate(self):
+        from .workspace_auth import Gate
+        return Gate(self.auth_file.parent)
+
+    def unlock_workspace(self):
+        if (self.locked and self.auth_file.exists() and not self.windows_away and not self.windows_suspended
+                and session.interactive_desktop()):
+            try:
+                if (self.auth_gate().challenge(self) and not self.windows_away
+                        and not self.windows_suspended and session.interactive_desktop()):
+                    self.authenticated = True
+                    self.check_windows_session()
+            except (OSError, ValueError) as exc:
+                QMessageBox.warning(self, "Workspace sign-in", str(exc))
 
     def handle_session_message(self, message, event):
         if message == session.SESSION_CHANGE:
@@ -238,7 +268,7 @@ class Desktop(QMainWindow):
             self.notify("Windows could not lock the current workstation.")
 
     def apply_style(self):
-        QApplication.instance().setStyleSheet(stylesheet(self.shell.dark))
+        QApplication.instance().setStyleSheet(stylesheet(self.shell.dark, self.shell.glassStyle))
         self.shell.changed.emit()
 
     def probe_interval(self):
@@ -251,9 +281,18 @@ class Desktop(QMainWindow):
 
     def suspend_workspace(self):
         if self.locked:
+            if self.windows_away or self.windows_suspended:
+                self.dismiss_dialogs()
             return
         self.host.paused = True
         self.locked = True
+        self.authenticated = False
+        self.checked_ticket = True
+        if self.auth_file.exists():
+            try:
+                self.auth_gate().revoke()
+            except (OSError, ValueError):
+                self.notify("Windows could not revoke the trusted AirCursor logon.")
         if self.desktop_mode:
             self.desktop_mode.pause()
         self.schedule_taskbar_sync()
@@ -381,8 +420,10 @@ class Desktop(QMainWindow):
         if key == "browser_history_enabled" and not value:
             if "Air Browser" in self.panels:
                 self.panels["Air Browser"].content.pending_history.clear()
-        if key == "appearance":
+        if key in ("appearance", "glass_style"):
             self.apply_style()
+        elif key == "app_icons":
+            self.shell.appsChanged.emit()
         elif key == "wallpaper":
             self.shell.sceneChanged.emit()
         else:

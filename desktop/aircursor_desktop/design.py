@@ -4,6 +4,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtQuick import QQuickImageProvider
 from .widgets import asset
+from .artwork import scene_path
 
 ICONS = {
     "Files": "files",
@@ -38,8 +39,11 @@ class MaterialProvider(QQuickImageProvider):
         x, y, w, h, target_w, target_h, radius, strength = map(int, numbers)
         w, h = max(1, w), max(1, h)
         if scene not in self.sources:
-            self.sources[scene] = QImage(asset(scene + "-blur.jpg"))
+            self.sources.clear()
+            self.sources[scene] = QImage(scene_path(scene, True))
         src = self.sources[scene]
+        if src.isNull():
+            return QImage()
         zoom = max(target_w / src.width(), target_h / src.height())
         src_rect = QRectF(
             (src.width() - target_w / zoom) / 2 + x / zoom,
@@ -72,8 +76,10 @@ class MaterialProvider(QQuickImageProvider):
                 rect, src, src_rect.adjusted(displacement, displacement, -displacement, -displacement)
             )
             p.restore()
-        dark = mode == "dark"
+        dark = mode.startswith("dark")
         color = QColor("#152530" if dark else "#eef3f6")
+        if mode.endswith("-tint"):
+            color = QColor("#213c54" if dark else "#afd6ed")
         color.setAlpha(strength)
         p.fillPath(path, color)
         glow = QLinearGradient(0, 0, w, h)

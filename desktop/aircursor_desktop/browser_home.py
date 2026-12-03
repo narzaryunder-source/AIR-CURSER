@@ -3,22 +3,25 @@
 from functools import lru_cache
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QImageReader, QPainter, QPixmap
+from PySide6.QtGui import QIcon, QColor, QImageReader, QPainter, QPixmap
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 from .design import icon
+from .artwork import scene_path
 from .widgets import asset, button, label
 
 
 @lru_cache(maxsize=1)
-def wallpaper():
-    reader = QImageReader(asset("fjord.jpg"))
+def wallpaper(scene):
+    reader = QImageReader(scene_path(scene))
+    if not reader.canRead():
+        reader = QImageReader(scene_path("shore"))
     reader.setScaledSize(reader.size().scaled(QSize(1280, 720), Qt.AspectRatioMode.KeepAspectRatio))
     return QPixmap.fromImage(reader.read())
 
 
 @lru_cache(maxsize=1)
-def scaled_wallpaper(width, height):
-    return wallpaper().scaled(
+def scaled_wallpaper(scene, width, height):
+    return wallpaper(scene).scaled(
         QSize(width, height),
         Qt.AspectRatioMode.KeepAspectRatioByExpanding,
         Qt.TransformationMode.SmoothTransformation,
@@ -28,9 +31,10 @@ def scaled_wallpaper(width, height):
 class NewTab(QWidget):
     navigate = Signal(str)
 
-    def __init__(self, private, bookmarks):
+    def __init__(self, private, bookmarks, scene="shore"):
         super().__init__()
         self.private = private
+        self.scene = scene
         layout = QVBoxLayout(self)
         layout.setContentsMargins(30, 18, 30, 24)
         layout.addStretch(3)
@@ -72,6 +76,9 @@ class NewTab(QWidget):
         for url in urls:
             host = urlsplit(url).hostname or url
             link = button(host.removeprefix("www."), lambda u=url: self.navigate.emit(u))
+            mark_name = {"github.com": "github", "duckduckgo.com": "duckduckgo"}.get(host)
+            if mark_name:
+                link.setIcon(QIcon(asset(f"app-logos/{mark_name}.png")))
             link.setMinimumHeight(37)
             link.setStyleSheet(
                 "QPushButton {background:rgba(61,91,112,188);color:white;"
@@ -85,7 +92,7 @@ class NewTab(QWidget):
 
     def paintEvent(self, event):
         p = QPainter(self)
-        background = scaled_wallpaper(self.width(), self.height())
+        background = scaled_wallpaper(self.scene, self.width(), self.height())
         p.drawPixmap(
             (self.width() - background.width()) // 2,
             (self.height() - background.height()) // 2,

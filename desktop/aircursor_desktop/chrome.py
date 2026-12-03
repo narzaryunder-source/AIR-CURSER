@@ -184,12 +184,16 @@ class Panel(QMainWindow):
             super().closeEvent(event)
 
 
-def stylesheet(dark):
+def stylesheet(dark, glass="Regular"):
     bg, side, field, fg, muted, line, sel = (
         ("#222a32", "#2b3540", "#303d49", "#f0f4f8", "#b3c1ce", "#485664", "#405c75")
         if dark
         else ("#fafbfc", "#edf1f5", "#ffffff", "#1e2b39", "#576879", "#d8e0e6", "#d4e8fb")
     )
+    if glass == "Tinted":
+        side, sel = ("#263e52", "#365e7d") if dark else ("#e1edf5", "#c2e0f5")
+    alpha = 66 if glass == "Clear" else 128
+    glass_fill = f"rgba(33,47,59,{alpha})" if dark else f"rgba(233,242,248,{alpha})"
     return f"""
     QWidget {{font-family:'Segoe UI Variable Text','Segoe UI','DejaVu Sans';font-size:13px;color:{fg}}}
     QDialog,QMenu,QWidget#content,QFrame#windowBody {{background:{bg}}}
@@ -197,7 +201,7 @@ def stylesheet(dark):
     QFrame#windowBody {{border:1px solid {line};border-radius:17px}}
     QFrame#titlebar {{background:{side};border-top-left-radius:16px;border-top-right-radius:16px;border-bottom:1px solid {line}}}
     QFrame#windowBody[systemGlass="true"] {{background:transparent}}
-    QFrame#titlebar[systemGlass="true"] {{background:{"rgba(33,47,59,128)" if dark else "rgba(233,242,248,128)"} }}
+    QFrame#titlebar[systemGlass="true"] {{background:{glass_fill} }}
     QLabel#windowName {{font-size:12px;font-weight:600;color:{muted}}}
     QWidget#sidebar,QFrame#sidebar {{background:{side};border-right:1px solid {line};border-bottom-left-radius:14px}}
     QLabel {{background:transparent}}

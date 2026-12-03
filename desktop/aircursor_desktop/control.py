@@ -11,10 +11,13 @@ from PySide6.QtWidgets import (
     QComboBox,
     QStackedWidget,
     QDoubleSpinBox,
+    QFileDialog,
     QPlainTextEdit,
     QVBoxLayout,
     QWidget,
 )
+from .artwork import import_picture, scene_path
+from .design import ICONS
 from . import VERSION
 from .widgets import asset, Workers, button, confirm, label, password, row, system_link
 
@@ -321,9 +324,9 @@ class Controls(QObject):
         self.work.run(gather, self.process_list.setPlainText, self.process_list.setPlainText)
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=5)
 def wallpaper_preview(scene):
-    reader = QImageReader(asset(scene + ".jpg"))
+    reader = QImageReader(scene_path(scene))
     reader.setScaledSize(reader.size().scaled(QSize(440, 200), Qt.AspectRatioMode.KeepAspectRatio))
     return QPixmap.fromImage(reader.read())
 
@@ -364,9 +367,16 @@ class Preferences(QWidget):
         self.mode.setCurrentText(desk.s.get("appearance", "Automatic"))
         self.mode.currentTextChanged.connect(lambda v: desk.preference("appearance", v))
         appearance.addWidget(self.mode)
+        appearance.addWidget(label("Glass material"))
+        material = QComboBox()
+        material.setObjectName("glassStyle")
+        material.addItems(["Regular", "Clear", "Tinted"])
+        material.setCurrentText(desk.s.get("glass_style", "Regular"))
+        material.currentTextChanged.connect(lambda value: desk.preference("glass_style", value))
+        appearance.addWidget(material)
         appearance.addWidget(label("Desktop picture"))
         pics = []
-        for scene in ("Fjord", "Violet", "Copper"):
+        for scene in ("Shore", "Fjord", "Violet", "Copper"):
             choose = button(scene, lambda scene=scene: desk.preference("wallpaper", scene))
             choose.setIcon(QIcon(wallpaper_preview(scene.lower())))
             choose.setIconSize(QSize(78, 56))
@@ -381,6 +391,31 @@ class Preferences(QWidget):
         desk.shell.sceneChanged.connect(wallpaper)
         wallpaper()
         appearance.addWidget(preview)
+        icon_app = QComboBox()
+        icon_app.addItems(ICONS)
+        def choose_picture(for_icon=False):
+            app_name = icon_app.currentText()
+            path, _ = QFileDialog.getOpenFileName(self, "Choose local artwork", "",
+                                                  "Pictures (*.jpg *.jpeg *.png *.webp *.bmp *.ico)")
+            if not path:
+                return
+            def ready(token):
+                if not desk.locked:
+                    if for_icon:
+                        desk.preference("app_icons", {**desk.s.get("app_icons", {}), app_name: token})
+                    else:
+                        desk.preference("wallpaper", token)
+            desk.work.run(lambda: import_picture(path, icon=for_icon), ready, desk.notify)
+
+        def reset_icon():
+            saved = dict(desk.s.get("app_icons", {}))
+            saved.pop(icon_app.currentText(), None)
+            desk.preference("app_icons", saved)
+
+        appearance.addWidget(button("Choose desktop picture…", choose_picture))
+        appearance.addWidget(label("Dock and desktop icons"))
+        row(appearance, icon_app, button("Choose image…", lambda: choose_picture(True)),
+            button("Restore icon", reset_icon))
         appearance.addStretch()
         workspace = section("Workspace", "Workspace", "Overview")
         self.controls = Controls(desk, self)
@@ -404,6 +439,8 @@ class Preferences(QWidget):
                 "AirCursor opens in your signed-in Windows session. Use Windows + L to pause the workspace and phone controls."
             )
         )
+        if os.name == "nt":
+            privacy.addWidget(button("Manage workspace sign-in…", lambda: desk.auth_gate().configure(self)))
         privacy.addStretch()
         if os.name == "nt":
             from .desktop_integration import StartupShortcut

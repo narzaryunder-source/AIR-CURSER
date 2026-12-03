@@ -59,10 +59,10 @@ jobs:
         shell: pwsh
         run: |
           $previous = Join-Path $env:RUNNER_TEMP 'AirCursor-Windows-previous.exe'
-          curl.exe --fail --location --retry 3 --output $previous https://github.com/narzaryunder-source/AIR-CURSER/releases/download/windows-v2.4.0-rc.1/AirCursor-Windows.exe
-          if ($LASTEXITCODE -or (Get-FileHash $previous -Algorithm SHA256).Hash -ne 'd684f01633a30d26ad44492e79a9f1cfbaeee0c51096a47ac7a79749410f8f2d') { throw 'Previous installer verification failed' }
+          curl.exe --fail --location --retry 3 --output $previous https://github.com/narzaryunder-source/AIR-CURSER/releases/download/windows-v2.4.1-rc.1/AirCursor-Windows.exe
+          if ($LASTEXITCODE -or (Get-FileHash $previous -Algorithm SHA256).Hash -ne '08dbac704df02d2649dd98b413b0e4d0077fc701b89156ebbf76c13eaa4fd603') { throw 'Previous installer verification failed' }
           if ((Get-Item desktop/dist/AirCursor-Windows.exe).Length -gt (Get-Item $previous).Length + 2MB) { throw 'The installer exceeds its size budget' }
-          ./desktop/tools/verify_install.ps1 -Installer desktop/dist/AirCursor-Windows.exe -PreviousInstaller $previous -PreviousVersion 2.4.0
+          ./desktop/tools/verify_install.ps1 -Installer desktop/dist/AirCursor-Windows.exe -PreviousInstaller $previous -PreviousVersion 2.4.1
           Copy-Item "$env:TEMP/aircursor-selftest.txt" desktop/dist/aircursor-selftest.txt
       - name: Verify Windows full-screen taskbar behavior
         shell: pwsh
@@ -92,8 +92,8 @@ jobs:
             python desktop/tools/compare_low_memory.py $mode | Tee-Object -FilePath desktop/dist/low-memory.jsonl -Append
             if ($LASTEXITCODE) { throw 'Low-memory benchmark failed' }
           }
-          git fetch --depth=1 origin refs/tags/windows-v2.4.0-rc.1
-          if ($LASTEXITCODE) { throw 'Could not fetch the Windows 2.4.0 RC 1 baseline' }
+          git fetch --depth=1 origin refs/tags/windows-v2.4.1-rc.1
+          if ($LASTEXITCODE) { throw 'Could not fetch the Windows 2.4.1 RC 1 baseline' }
           git worktree add --detach "$env:RUNNER_TEMP/aircursor-baseline" FETCH_HEAD
           if ($LASTEXITCODE) { throw 'Could not check out the benchmark baseline' }
           $baseEnv = Join-Path $env:RUNNER_TEMP 'aircursor-benchmark-runtime'
@@ -103,7 +103,7 @@ jobs:
           & $basePython -m pip install -r "$env:RUNNER_TEMP/aircursor-baseline/desktop/requirements.txt"
           if ($LASTEXITCODE) { throw 'Could not install released baseline dependencies' }
           foreach ($mode in @('standard', 'low', 'desktop')) {
-            & $basePython -X faulthandler desktop/tools/measure_idle.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/idle-v2.4.0-rc.1.jsonl -Append
+            & $basePython -X faulthandler desktop/tools/measure_idle.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/idle-v2.4.1-rc.1.jsonl -Append
             if ($LASTEXITCODE) { throw "Baseline idle measurement failed for $mode" }
           }
           foreach ($mode in @('standard', 'low', 'desktop')) {
@@ -111,7 +111,7 @@ jobs:
             if ($LASTEXITCODE) { throw "Idle measurement failed for $mode" }
           }
           foreach ($mode in @('startup', 'browser_menus', 'receiver', 'policy', 'association', 'dock', 'materials', 'tabs', 'workspace', 'store', 'catalog', 'settings_write', 'ai_reply', 'photo_export')) {
-            & $basePython -X faulthandler desktop/tools/benchmark.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/benchmarks-v2.4.0-rc.1.jsonl -Append
+            & $basePython -X faulthandler desktop/tools/benchmark.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/benchmarks-v2.4.1-rc.1.jsonl -Append
             if ($LASTEXITCODE) { throw "Baseline benchmark failed for $mode" }
             python desktop/tools/benchmark.py $mode | Tee-Object -FilePath desktop/dist/benchmarks.jsonl -Append
             if ($LASTEXITCODE) { throw "Benchmark failed for $mode" }
@@ -133,10 +133,10 @@ jobs:
             desktop/dist/desktop-switching.txt
             desktop/dist/desktop-recovery.txt
             desktop/dist/idle.jsonl
-            desktop/dist/idle-v2.4.0-rc.1.jsonl
+            desktop/dist/idle-v2.4.1-rc.1.jsonl
             desktop/dist/aircursor-selftest.txt
             desktop/dist/benchmarks.jsonl
-            desktop/dist/benchmarks-v2.4.0-rc.1.jsonl
+            desktop/dist/benchmarks-v2.4.1-rc.1.jsonl
 
 
   compatibility:

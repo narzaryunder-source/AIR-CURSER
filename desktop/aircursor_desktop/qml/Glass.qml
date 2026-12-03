@@ -6,6 +6,8 @@ Item {
     property int corner: 20
     property int density: 165
     property bool dark: desktop.dark
+    readonly property bool tinted: desktop.glassStyle === "Tinted"
+    readonly property int opacityByte: desktop.glassStyle === "Clear" ? Math.max(26, density - 55) : density
     // Coordinates are evaluated in the same aspect-fill space as the photographic background.
     property point origin: {
         let watch = parent.x + parent.y + x + y + width + height + desktop.width + desktop.height;
@@ -22,7 +24,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: layer.corner
-        color: layer.dark ? "#99233343" : "#70eef5fa"
+        color: layer.tinted ? (layer.dark ? "#da213c54" : "#dab3d6ec") : (layer.dark ? "#c52b3946" : "#d2edf2f6")
         border.color: "#76eaf4ff"
         visible: glass.status !== Image.Ready
     }
@@ -31,6 +33,6 @@ Item {
         anchors.fill: parent
         asynchronous: true
         cache: true
-        source: desktop.materialEffects && layer.visible && width > 1 && height > 1 ? "image://material/" + desktop.scene + "/" + (layer.dark ? "dark" : "light") + "/" + [layer.origin.x, layer.origin.y, width, height, desktop.width, desktop.height, layer.corner, layer.density].map(Math.round).join("/") : ""
+        source: desktop.materialEffects && layer.visible && width > 1 && height > 1 ? "image://material/" + desktop.scene + "/" + (layer.dark ? "dark" : "light") + (layer.tinted ? "-tint" : "") + "/" + [layer.origin.x, layer.origin.y, width, height, desktop.width, desktop.height, layer.corner, layer.opacityByte].map(Math.round).join("/") : ""
     }
 }

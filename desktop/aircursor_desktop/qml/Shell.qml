@@ -8,6 +8,7 @@ Item {
     property bool locked: shell.locked
     property bool dark: shell.dark
     property bool materialEffects: shell.motion
+    property string glassStyle: shell.glassStyle
     property string scene: shell.scene
     property color ink: dark ? "#f4f7fa" : "#1a2836"
     property color sub: dark ? "#c1d0d7" : "#495969"
@@ -56,7 +57,7 @@ Item {
     }
     Image {
         anchors.fill: parent
-        source: shell.assets + root.scene + ".jpg"
+        source: shell.wallpaperUrl
         sourceSize.width: shell.wallpaperWidth
         fillMode: Image.PreserveAspectCrop
         asynchronous: false
@@ -169,11 +170,11 @@ Item {
             gradient: Gradient {
                 GradientStop {
                     position: 0
-                    color: "#49101825"
+                    color: "#16091720"
                 }
                 GradientStop {
                     position: 1
-                    color: "#14121a29"
+                    color: "transparent"
                 }
             }
             Row {
@@ -271,7 +272,7 @@ Item {
                         y: 2
                         width: 49
                         height: 46
-                        source: shell.assets + "icons/" + modelData.icon + ".svg"
+                        source: modelData.art
                     }
                     WhiteText {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -808,8 +809,15 @@ Item {
                 font.pixelSize: 20
                 font.weight: Font.DemiBold
             }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: shell.passwordRequired
+                text: "Sign in to AirCursor"
+                onClicked: shell.signIn()
+            }
             WhiteText {
                 anchors.horizontalCenter: parent.horizontalCenter
+                visible: !shell.passwordRequired
                 text: "Resume from your Windows session"
                 font.pixelSize: 12
             }

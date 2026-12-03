@@ -1,3 +1,9 @@
+# Windows 2.5.0 RC 1
+
+The workspace adds a licensed Sand Harbor photograph, a transparent desktop menu bar, Regular, Clear and Tinted glass, local wallpaper and icon import, installed application icons, and an Air Browser start page that follows the selected desktop scene. Existing saved wallpaper selections take precedence. AirCursor can open directly or require an optional master passphrase and authenticator protected by the signed-in Windows account. Desktop mode retains its independent recovery program and emergency shortcut.
+
+The Windows build compares this candidate against 2.4.1 RC 1 on the same runner. The release includes the installer, screenshots, raw measurements and recording when native verification succeeds. Physical Wi-Fi, sleep, display adapters and constrained-memory devices require hardware validation.
+
 # Windows 2.3.0 release candidate
 
 Air Browser can now run from Windows Start alongside the desktop, with an independent user profile. Blank tabs reuse the same scaled wallpaper. Air AI adds local app-launch plans with approval, Word and PowerPoint text attachments, project-directory context, collapsible model controls and optional warm Qwen3 sessions. The Files video editor offers keyframe-based stream copy for compatible input codecs.

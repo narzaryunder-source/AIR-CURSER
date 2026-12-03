@@ -70,7 +70,11 @@ if ((Get-InstalledVersion) -ne $PreviousVersion -or (Test-Path $retired)) {
 }
 $oldMetadata = Join-Path $program 'runtime/pyside6-6.12.0.dist-info/METADATA'
 $userFile = Join-Path $program 'runtime/pyside6-6.12.0.dist-info/user-note.txt'
-if (-not (Test-Path $oldMetadata)) { throw 'Expected release metadata was missing' }
+# Model an older vendor directory still present on an upgraded installation.
+if (-not (Test-Path $oldMetadata)) {
+    New-Item -ItemType Directory -Path (Split-Path $oldMetadata) -Force | Out-Null
+    Set-Content -LiteralPath $oldMetadata 'Retired Qt metadata test fixture'
+}
 Set-Content -LiteralPath $userFile 'Preserve local additions'
 $oldBytes = (Get-ChildItem -LiteralPath $program -File -Recurse | Measure-Object -Property Length -Sum).Sum
 

@@ -16,7 +16,7 @@ def main():
     args = parser.parse_args()
     target = args.output.resolve()
     target.mkdir(parents=True, exist_ok=True)
-    from PySide6.QtCore import QPoint
+    from PySide6.QtCore import QPoint, QTimer
     from PySide6.QtGui import QCursor
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
@@ -50,6 +50,12 @@ def main():
         assert not d.locked
         d.view.setFocus()
         grab("workspace.png")
+        for style in ("Tinted", "Clear", "Regular"):
+            d.preference("glass_style", style)
+            if style != "Regular":
+                d.show_overlay("quick")
+                grab(f"control-center-{style.lower()}.jpg")
+                d.view.rootObject().setProperty("overlay", "")
         w, h = d.width(), d.height()
         QCursor.setPos(d.mapToGlobal(QPoint(w // 2, h - 38)))
         QTest.mouseMove(d.view, QPoint(w // 2, h - 38))
@@ -73,6 +79,8 @@ def main():
                 pane.nav.setCurrentRow(1)
                 grab("pc-games.jpg")
             if name == "Settings":
+                pane.select_page("Appearance")
+                grab("settings-appearance.jpg")
                 pane.select_page("Hotspot")
                 grab("hotspot-settings.jpg")
             if name == "Files":
@@ -97,6 +105,23 @@ def main():
         d.show_overlay("quick")
         grab("control-center-low-memory.jpg")
         d.view.rootObject().setProperty("overlay", "")
+        # Use a disposable credential in the isolated capture profile.
+        from secrets import token_urlsafe
+        from aircursor_desktop.lock import PasswordLock
+        with d.auth_gate().state() as state:
+            PasswordLock(state).set_password(token_urlsafe(24))
+        d.suspend_workspace()
+        grab("authentication.jpg")
+        def capture_prompt():
+            try:
+                grab("sign-in-dialog.jpg")
+            finally:
+                app.activeModalWidget().reject()
+        QTimer.singleShot(350, capture_prompt)
+        d.unlock_workspace()
+        with d.auth_gate().state() as state:
+            state.clear()
+        d.check_windows_session()
         d.exit_desktop()
         d.resize(1366, 768)
         QTest.qWait(350)

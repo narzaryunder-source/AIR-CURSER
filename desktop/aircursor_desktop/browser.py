@@ -289,7 +289,7 @@ class Browser(QWidget):
 
     def add(self, url=None, private=False, focus=True, position=-1):
         if url is None:
-            home = NewTab(private, self.s.get("bookmarks", []))
+            home = NewTab(private, self.s.get("bookmarks", []), str(self.s.get("wallpaper", "shore")).lower())
             home.navigate.connect(lambda text: self.navigate(home, text))
             index = self.tabs.insertTab(
                 position if position >= 0 else self.tabs.count(),

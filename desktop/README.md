@@ -16,11 +16,17 @@ Open **Settings → Workspace → Enable Air macOS** in an installed copy. The d
 
 ## Install AirCursor for Windows
 
-1. Download `AirCursor-Windows.exe` and `SHA256SUMS.txt` from the [latest stable release](https://github.com/narzaryunder-source/AIR-CURSER/releases/latest).
+1. Download `AirCursor-Windows.exe` and `SHA256SUMS.txt` from the [Windows 2.5.0 RC 1 download page](https://github.com/narzaryunder-source/AIR-CURSER/releases/tag/windows-v2.5.0-rc.1).
 2. In PowerShell, run `Get-FileHash .\AirCursor-Windows.exe -Algorithm SHA256` and compare the digest. The installer is unsigned.
 3. Close any running AirCursor instance. Run the installer in your normal Windows account. It installs the x64 application under `%LOCALAPPDATA%\Programs\AirCursor` and adds **AirCursor** to Start. It includes Python, Qt Quick, Qt WebEngine, the Chromium helper, mDNS discovery and the Windows receiver. Allow approximately 600 MiB of free space for the installed application, plus space for browser data, downloads and any optional AI runtime and model.
 4. Open **AirCursor** from Start to go directly to the workspace. Upgrades keep the settings in `%APPDATA%\AirCursor\settings.json`.
 5. Remove the application through Windows Settings → Apps. Uninstallation removes the installed program files. Your workspace data and saved Windows Wi-Fi profile remain available for reinstallation.
+
+## Appearance and workspace sign-in
+
+Open **Settings → Appearance** to choose Regular, Clear or Tinted glass independently of Light, Dark or Automatic colors. Shore shows Sand Harbor at Lake Tahoe. To use your own artwork, select **Choose desktop picture** or select an application under **Dock and desktop icons** and choose an image. AirCursor stores an offline copy under your profile. The bundled photo credit is in `runtime/assets/shore-LICENSE.md`. Windows installed apps supply their own shell icons where available.
+
+AirCursor opens directly by default. Under **Settings → Privacy → Manage workspace sign-in**, you can set a master passphrase of 15 or more characters. Open the same control again to enroll Google Authenticator or Microsoft Authenticator. Scan the QR locally, confirm a fresh six-digit code, and keep the one-time recovery codes in a safe place. Choose whether the authenticator is an alternative or a required second step. Workspace sign-in also applies to standalone Air Browser. A trusted ticket expires after eight hours and is bound to the Windows logon, boot and current credentials. Locking Windows while AirCursor is running revokes its ticket. Windows still controls access to the account and files.
 
 ## Connect with or without a hotspot
 

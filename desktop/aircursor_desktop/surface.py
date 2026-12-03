@@ -1,6 +1,7 @@
 """Narrow Qt Quick action boundary. The shell never executes program text or receives credentials from web content."""
 
 from datetime import datetime
+from functools import lru_cache
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -10,9 +11,18 @@ from urllib.parse import quote
 from PySide6.QtCore import QObject, Property, QUrl, Qt, Signal, Slot, QPoint, QTimer
 from PySide6.QtWidgets import QApplication, QMenu
 from .applications import registered_apps
+from .artwork import SCENES, art_folder, personal, scene_path
 from .design import ICONS
 from .launcher import calculate, indexed_files, shortcuts
 from .widgets import asset, open_path, system_link
+
+
+@lru_cache(maxsize=1)
+def catalog_logos():
+    from .catalog import CATALOG, LOGOS
+
+    return {name.casefold(): LOGOS[package] for group in CATALOG.values()
+            for name, package in group.items() if package in LOGOS}
 
 
 class Shell(QObject):
@@ -47,6 +57,14 @@ class Shell(QObject):
     def locked(self):
         return self.d.locked
 
+    @Property(bool, notify=lockedChanged)
+    def passwordRequired(self):
+        return self.locked and self.d.auth_file.exists()
+
+    @Slot()
+    def signIn(self):
+        self.d.unlock_workspace()
+
     @Property(bool, notify=changed)
     def dark(self):
         mode = self.d.s.get("appearance", "Automatic")
@@ -56,8 +74,19 @@ class Shell(QObject):
 
     @Property(str, notify=sceneChanged)
     def scene(self):
-        scene = self.d.s.get("wallpaper", "Fjord").lower()
-        return scene if scene in ("fjord", "violet", "copper") else "fjord"
+        value = self.d.s.get("wallpaper", "Shore")
+        scene = value.lower() if isinstance(value, str) else "shore"
+        if personal(scene) and Path(scene_path(scene)).is_file():
+            return scene
+        return scene if scene in SCENES else "shore"
+
+    @Property(str, notify=sceneChanged)
+    def wallpaperUrl(self):
+        return QUrl.fromLocalFile(scene_path(self.scene)).toString()
+
+    @Property(str, notify=changed)
+    def glassStyle(self):
+        return self.d.s.get("glass_style", "Regular")
 
     @Property(int, notify=sceneChanged)
     def wallpaperWidth(self):
@@ -125,6 +154,11 @@ class Shell(QObject):
         return self.d.messages
 
     def art(self, name):
+        override = self.d.s.get("app_icons", {}).get(name)
+        if personal(override):
+            path = art_folder() / (override + ".png")
+            if path.is_file():
+                return QUrl.fromLocalFile(str(path)).toString()
         return self.assets + "icons/" + ICONS.get(name, "folder") + ".svg"
 
     @Property("QVariantList", notify=appsChanged)
@@ -146,7 +180,7 @@ class Shell(QObject):
             dict(
                 target=n,
                 label=Path(n).stem if n in pins else n,
-                art=self.art(n),
+                art=self.path_art(n) if n in pins else self.art(n),
                 separator=n in ("Launcher", "Downloads"),
                 running=n in self.d.opened,
             )
@@ -189,6 +223,11 @@ class Shell(QObject):
                 cache[key] = im
         return "image://material/preview/" + key if key in self.d.material.previews else self.art("Overview")
 
+    def path_art(self, path):
+        if path.startswith(("//", "\\\\")):
+            return self.art("Files")
+        return self.window_art({"path": path, "pid": 0}) if Path(path).is_absolute() else self.art("Files")
+
     @Property("QVariantList", notify=appsChanged)
     def items(self):
         return [
@@ -196,6 +235,7 @@ class Shell(QObject):
                 target=k,
                 label=k if k in ICONS else Path(k).name,
                 icon="folder" if k in ("Downloads", "Files") else ICONS.get(k, "folder"),
+                art=self.art(k) if k in ICONS else self.path_art(k),
             )
             for k in self.d.s.get("desktop_items", ["Files", "Downloads"])
         ]
@@ -308,8 +348,8 @@ class Shell(QObject):
 
         group = "Quick action"
 
-        def add(label, kind, target, art="Files"):
-            results.append(dict(label=label, kind=kind, target=target, art=self.art(art), group=group))
+        def add(label, kind, target, art="Files", image=None):
+            results.append(dict(label=label, kind=kind, target=target, art=image or self.art(art), group=group))
 
         result = calculate(q)
         if result is not None:
@@ -330,7 +370,9 @@ class Shell(QObject):
             if len(results) >= 60:
                 break
             if q in name.casefold():
-                add(name, "Windows application" if path.startswith("startapp:") else "Windows shortcut", path)
+                logo = catalog_logos().get(name.casefold())
+                image = self.assets + "app-logos/" + logo + ".png" if logo else None
+                add(name, "Windows application" if path.startswith("startapp:") else "Windows shortcut", path, image=image)
         group = "Files and folders"
         if os.name == "nt" and 2 <= len(query.strip()) <= 100:
             if self.file_query == query.strip():

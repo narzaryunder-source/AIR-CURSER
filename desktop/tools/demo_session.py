@@ -15,7 +15,7 @@ def main():
     from PySide6.QtCore import QObject, QPoint, Qt, QTimer
     from PySide6.QtGui import QCursor
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox
+    from PySide6.QtWidgets import QApplication, QComboBox, QInputDialog, QMessageBox
     import psutil
     from aircursor_desktop import ui
     from aircursor_desktop.applications import find_tool
@@ -55,7 +55,13 @@ def main():
         app.processEvents()
         note(f"Installed workspace opened in {time.perf_counter() - started:.2f} s from Python startup.")
         wait_to(7)
-        d.open_settings("Workspace")
+        d.open_settings("Appearance")
+        wait_to(8.5)
+        panel = d.panels["Settings"].content
+        panel.findChild(QComboBox, "glassStyle").setCurrentText("Tinted")
+        note("Tinted glass selected in Windows workspace settings.")
+        wait_to(10)
+        panel.select_page("Workspace")
         wait_to(11)
         d.panels["Settings"].close()
         t = time.perf_counter()
