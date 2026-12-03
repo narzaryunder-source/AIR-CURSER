@@ -41,6 +41,7 @@ def main():
         screen = d.screen()
 
         def grab(name):
+            print(f"Capturing {name}", flush=True)
             QTest.qWait(350)
             pix = screen.grabWindow(0)
             if pix.isNull() or not pix.save(str(target / name), quality=92):

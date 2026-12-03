@@ -30,7 +30,7 @@ jobs:
       - name: Windows unit and integration tests
         env:
           AIRCURSOR_TEST_WEBENGINE: "1"
-        run: python -m pytest -q desktop/tests
+        run: python -X faulthandler -m pytest -vv -o faulthandler_timeout=90 desktop/tests
       - name: Verify a real browser extension lifecycle
         run: python desktop/tools/verify_extensions.py
       - name: Verify an approved real winget package lifecycle
@@ -77,7 +77,7 @@ jobs:
           if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) {
             Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Continue
           }
-          python desktop/tools/capture.py --output desktop/dist/windows-rendering
+          python -X faulthandler -u desktop/tools/capture.py --output desktop/dist/windows-rendering
       - uses: actions/upload-artifact@v4
         with:
           name: windows-rendering
@@ -194,10 +194,16 @@ jobs:
           "AIRCURSOR_GAME_DIR=$game" >> $env:GITHUB_ENV
       - name: Record a real-time native desktop session
         run: python desktop/tools/record_windows_demo.py
+      - name: Compile the Windows Python project and export a 1080p clip
+        shell: pwsh
+        run: |
+          & "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe" -X faulthandler desktop/tools/verify_creator_tasks.py
+          if ($LASTEXITCODE) { throw 'Installed workspace creation workload failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-demo
           path: |
             desktop/dist/Air-macOS-Demo.mp4
             desktop/dist/demo-verification.json
+            desktop/dist/creator-workloads.json
           if-no-files-found: error
