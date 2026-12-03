@@ -17,9 +17,11 @@ def modes(name):
     return {row["mode"]: row for row in records(name)}
 
 
-old = modes("benchmarks-v2.4.1-rc.1.jsonl")
+current_patch = os.environ["RELEASE_TAG"] == "windows-v2.5.1-rc.1"
+base_version, version = ("2.5.0", "2.5.1") if current_patch else ("2.4.1", "2.5.0")
+old = modes(f"benchmarks-v{base_version}-rc.1.jsonl")
 new = modes("benchmarks.jsonl")
-old_idle = modes("idle-v2.4.1-rc.1.jsonl")
+old_idle = modes(f"idle-v{base_version}-rc.1.jsonl")
 new_idle = modes("idle.jsonl")
 sizes = re.search(r"Installed bytes before: (\d+)\. Installed bytes after: (\d+)",
                   (root / "aircursor-selftest.txt").read_text(encoding="utf-8-sig"))
@@ -44,13 +46,16 @@ for label, mode, key in [
     ("Receiver p95 loopback latency (ms)", "receiver", "p95_ms"),
 ]:
     rows.append((label, old[mode][key], new[mode][key]))
+if current_patch:
+    rows.append(("UI thread time to request eight installed Windows icons (ms)",
+                 old["dock_icons"]["ui_thread_ms"], new["dock_icons"]["ui_thread_ms"]))
 for mode in ("standard", "low", "desktop"):
     rows.extend([
         (f"{mode.title()} idle working set (MiB)", old_idle[mode]["working_set_mib"], new_idle[mode]["working_set_mib"]),
         (f"{mode.title()} idle CPU (% of one core)", old_idle[mode]["cpu_percent_of_one_core"], new_idle[mode]["cpu_percent_of_one_core"]),
     ])
 rows.append(("Installed size (MiB)", *(round(int(value) / 2**20, 1) for value in sizes.groups())))
-table = ["| Workload | 2.4.1 RC 1 | 2.5.0 RC 1 |", "|---|---:|---:|",
+table = [f"| Workload | {base_version} RC 1 | {version} RC 1 |", "|---|---:|---:|",
          *(f"| {name} | {a} | {b} |" for name, a, b in rows)]
 
 log_file = Path(os.environ["RUNNER_TEMP"]) / "native-checks.txt"
@@ -61,15 +66,18 @@ switch = next(row for row in recovery if "to_windows_ms" in row)
 times = {row["recovery"]: row["milliseconds"] for row in recovery if "recovery" in row}
 link = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['RUN_ID']}"
 lines = [
-    "# AirCursor for Windows 2.5.0 RC 1",
+    f"# AirCursor for Windows {version} RC 1",
     "## Changes and bug fixes",
+    *(["The Windows shell now resolves executable and shortcut icons on the Qt image loader thread. The benchmark times only the work on the UI thread. Icon artwork may arrive after the button becomes usable. AirCursor Files skips custom folder-icon lookup because it supplies folder artwork itself.",
+       "Opening the desktop leaves the four overlay control trees unloaded. Opening Spotlight, Launcher, Control Center or Overview creates its controls and dismissal releases them. Explicit low-memory preferences take precedence. Automatic mode opts into deferred app restoration on PCs with up to 4 GiB of RAM or 1.5 GiB or less available."] if current_patch else [
     "The workspace separates keyboard search from the application grid. Spotlight stays compact until a query or a Down-arrow action. The grid can list more than 60 installed apps. Opening it cancels pending file-search timers. Control Center opens Windows display and sound settings alongside hotspot, phone input and workspace controls.",
     "Dock pins and active programs can show installed icons. Known application names can use the packaged catalog logos. Local replacement images are decoded at bounded dimensions and stored atomically. Workspace sign-in gates both desktop and standalone browser, persists retry delays, rejects reused authenticator codes, and revokes active trust on Windows lock or suspend. A session transition dismisses a sign-in prompt. Fresh installations still support direct entry.",
+    ]),
     "## Windows verification",
     f"The Windows suite {native_tests}. GitHub Actions exercised the browser extension lifecycle, the approved WinGet install, launch, upgrade and removal of fd, installer upgrade with profile preservation, packaged GUI startup, and uninstall. The installed runtime also started on Windows Server 2022. The benchmark and recording ran on hosted Windows Server 2025 x64.",
     f"Returning to Windows took {switch['to_windows_ms']} ms and re-entering AirCursor took {switch['back_to_aircursor_ms']} ms in the watchdog test. Crash restoration took {times['crash']} ms. Automatic frozen-window recovery took {times['hang']} ms.",
     "## Performance",
-    "The build ran the same workloads against 2.4.1 RC 1 and this candidate using separate environments on one Windows runner. These are observations from this run. Idle CPU is a five-second sample. Browser switch timings use local pages. The photo workload uses Qt and the AI workload updates a transcript without running a model.",
+    f"The build ran the same workloads against {base_version} RC 1 and this candidate using separate environments on one Windows runner. These are observations from this run. Idle CPU is a five-second sample. Browser switch timings use local pages. The photo workload uses Qt and the AI workload updates a transcript without running a model.",
     "\n".join(table),
     "## Demonstration",
     f"Air-macOS-Demo.mp4 contains {demo['duration_seconds']:.2f} seconds of real-time Windows desktop capture at {demo['width']} × {demo['height']}. It shows the installed runtime with an isolated profile and includes measured CPU and memory.",
