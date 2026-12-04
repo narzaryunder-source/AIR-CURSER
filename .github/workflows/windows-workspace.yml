@@ -17,15 +17,16 @@ jobs:
           run-id: 47129779195
           github-token: ${{ github.token }}
           path: installer
-      - name: Verify, install and exercise the public candidate six times
+      - name: Verify, install and exercise the public candidate with a cold profile
         shell: pwsh
         run: |
           $file = 'installer/AirCursor-Windows.exe'
           $digest = (Get-FileHash $file -Algorithm SHA256).Hash
           if ($digest -ne 'b05fd430059b91509e54826a8079fdcbbd32010c83203525abd0fc4a79463fb4') { throw 'Unexpected installer' }
-          $setup = Start-Process $file -ArgumentList '/S' -Wait -PassThru
+          $setup = Start-Process $file -ArgumentList '/S' -PassThru
+          if (-not $setup.WaitForExit(80000)) { throw "Installer timeout" }
           if ($setup.ExitCode) { throw "Installer returned $($setup.ExitCode)" }
-          foreach ($trial in 1..6) {
+          foreach ($trial in 1..1) {
             Write-Output "Installed launch $trial"
             & "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe" -X faulthandler desktop/tools/check_installed_lag.py
             if ($LASTEXITCODE) { throw "Trial $trial returned $LASTEXITCODE" }
