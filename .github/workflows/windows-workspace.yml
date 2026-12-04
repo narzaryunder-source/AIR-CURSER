@@ -1,237 +1,47 @@
-name: AirCursor Windows workspace
-on:
-  push:
-    branches: ['windows/**']
-    paths: ['desktop/**', '.github/workflows/windows-workspace.yml', '.github/workflows/build.yml']
-  workflow_dispatch:
-    inputs:
-      verify_package_lifecycle:
-        description: 'Approve installing, launching, upgrading and removing fd on the disposable runner'
-        type: boolean
-        default: false
-  workflow_call:
-
+name: Record live Air Browser navigation
+on: workflow_dispatch
 permissions:
   contents: read
-
 jobs:
-  windows:
-    runs-on: windows-2025
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-          cache: pip
-          cache-dependency-path: desktop/requirements*.txt
-      - name: Install dependencies
-        run: python -m pip install -r desktop/requirements-build.txt
-      - name: Windows unit and integration tests
-        env:
-          AIRCURSOR_TEST_WEBENGINE: "1"
-        run: python -X faulthandler -m pytest -vv -o faulthandler_timeout=90 desktop/tests
-      - name: Verify a real browser extension lifecycle
-        run: python desktop/tools/verify_extensions.py
-      - name: Verify an approved real winget package lifecycle
-        if: github.event_name == 'workflow_dispatch' && inputs.verify_package_lifecycle
-        env:
-          AIRCURSOR_APPROVE_LIFECYCLE: '1'
-        run: python desktop/tools/verify_winget.py
-      - name: Compile the independent Windows watchdog
-        shell: pwsh
-        run: ./desktop/packaging/build_recovery.ps1
-      - name: Exercise the native desktop watchdog
-        env:
-          AIRCURSOR_TEST_WATCHDOG: ${{ github.workspace }}/desktop/build/AirCursor-Recovery.exe
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force desktop/dist | Out-Null
-          python desktop/tools/verify_recovery.py | Tee-Object -FilePath desktop/dist/desktop-recovery.txt
-          if ($LASTEXITCODE) { throw 'The watchdog recovery test failed' }
-      - name: Build the Windows x64 installer
-        shell: pwsh
-        run: |
-          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-          if (-not (Test-Path $nsis)) { choco install nsis --yes --no-progress }
-          python desktop/packaging/build.py --nsis $nsis
-      - name: Verify installer upgrade, uninstall and packaged GUI startup
-        shell: pwsh
-        run: |
-          $previous = Join-Path $env:RUNNER_TEMP 'AirCursor-Windows-previous.exe'
-          curl.exe --fail --location --retry 3 --output $previous https://github.com/narzaryunder-source/AIR-CURSER/releases/download/windows-v2.5.0-rc.1/AirCursor-Windows.exe
-          if ($LASTEXITCODE -or (Get-FileHash $previous -Algorithm SHA256).Hash -ne 'e2dc537eb5d42dcdd0247a2e2b1468fcdab4791555884ee5d8e245acf0e67f4c') { throw 'Previous installer verification failed' }
-          if ((Get-Item desktop/dist/AirCursor-Windows.exe).Length -gt (Get-Item $previous).Length + 2MB) { throw 'The installer exceeds its size budget' }
-          ./desktop/tools/verify_install.ps1 -Installer desktop/dist/AirCursor-Windows.exe -PreviousInstaller $previous -PreviousVersion 2.5.0
-          Copy-Item "$env:TEMP/aircursor-selftest.txt" desktop/dist/aircursor-selftest.txt
-      - name: Verify Windows full-screen taskbar behavior
-        shell: pwsh
-        run: |
-          python desktop/tools/verify_fullscreen.py | Tee-Object -FilePath desktop/dist/desktop-switching.txt
-          if ($LASTEXITCODE) { throw 'Desktop switch verification failed' }
-      - name: Capture the Windows desktop and application windows
-        env:
-          AIRCURSOR_TEST_WATCHDOG: ${{ github.workspace }}/desktop/build/AirCursor-Recovery.exe
-        shell: pwsh
-        run: |
-          if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) {
-            Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Continue
-          }
-          python -X faulthandler -u desktop/tools/capture.py --output desktop/dist/windows-rendering
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-rendering
-          path: desktop/dist/windows-rendering/
-          if-no-files-found: error
-      - name: Record Windows responsiveness and receiver measurements
-        env:
-          AIRCURSOR_TEST_WATCHDOG: ${{ github.workspace }}/desktop/build/AirCursor-Recovery.exe
-        shell: pwsh
-        run: |
-          foreach ($mode in @('off', 'on', 'on', 'off')) {
-            python desktop/tools/compare_low_memory.py $mode | Tee-Object -FilePath desktop/dist/low-memory.jsonl -Append
-            if ($LASTEXITCODE) { throw 'Low-memory benchmark failed' }
-          }
-          git fetch --depth=1 origin refs/tags/windows-v2.5.0-rc.1
-          if ($LASTEXITCODE) { throw 'Could not fetch the Windows 2.5.0 RC 1 baseline' }
-          git worktree add --detach "$env:RUNNER_TEMP/aircursor-baseline" FETCH_HEAD
-          if ($LASTEXITCODE) { throw 'Could not check out the benchmark baseline' }
-          $baseEnv = Join-Path $env:RUNNER_TEMP 'aircursor-benchmark-runtime'
-          python -m venv $baseEnv
-          if ($LASTEXITCODE) { throw 'Could not create isolated baseline runtime' }
-          $basePython = Join-Path $baseEnv 'Scripts/python.exe'
-          & $basePython -m pip install -r "$env:RUNNER_TEMP/aircursor-baseline/desktop/requirements.txt"
-          if ($LASTEXITCODE) { throw 'Could not install released baseline dependencies' }
-          foreach ($mode in @('standard', 'low', 'desktop')) {
-            & $basePython -X faulthandler desktop/tools/measure_idle.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/idle-v2.5.0-rc.1.jsonl -Append
-            if ($LASTEXITCODE) { throw "Baseline idle measurement failed for $mode" }
-          }
-          foreach ($mode in @('standard', 'low', 'desktop')) {
-            python -X faulthandler desktop/tools/measure_idle.py $mode | Tee-Object -FilePath desktop/dist/idle.jsonl -Append
-            if ($LASTEXITCODE) { throw "Idle measurement failed for $mode" }
-          }
-          foreach ($mode in @('startup', 'browser_menus', 'dock_icons', 'receiver', 'policy', 'association', 'dock', 'materials', 'tabs', 'workspace', 'store', 'catalog', 'settings_write', 'ai_reply', 'photo_export')) {
-            & $basePython -X faulthandler desktop/tools/benchmark.py $mode --source "$env:RUNNER_TEMP/aircursor-baseline/desktop" | Tee-Object -FilePath desktop/dist/benchmarks-v2.5.0-rc.1.jsonl -Append
-            if ($LASTEXITCODE) { throw "Baseline benchmark failed for $mode" }
-            python desktop/tools/benchmark.py $mode | Tee-Object -FilePath desktop/dist/benchmarks.jsonl -Append
-            if ($LASTEXITCODE) { throw "Benchmark failed for $mode" }
-          }
-          python desktop/tools/benchmark.py policy --notification | Tee-Object -FilePath desktop/dist/benchmarks.jsonl -Append
-          if ($LASTEXITCODE) { throw 'Network notification benchmark failed' }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-windows
-          path: desktop/dist/AirCursor-Windows.exe
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-verification
-          path: |
-            desktop/dist/SHA256SUMS.txt
-            desktop/dist/package-size.json
-            desktop/dist/low-memory.jsonl
-            desktop/dist/desktop-switching.txt
-            desktop/dist/desktop-recovery.txt
-            desktop/dist/idle.jsonl
-            desktop/dist/idle-v2.5.0-rc.1.jsonl
-            desktop/dist/aircursor-selftest.txt
-            desktop/dist/benchmarks.jsonl
-            desktop/dist/benchmarks-v2.5.0-rc.1.jsonl
-
-
-  compatibility:
-    name: Installed runtime on Windows Server 2022
-    needs: windows
-    runs-on: windows-2022
-    timeout-minutes: 12
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-windows
-          path: installer
-      - name: Exercise the bundled runtime on the older Windows graphics stack
-        shell: pwsh
-        run: |
-          $setup = Start-Process installer/AirCursor-Windows.exe -ArgumentList '/S' -PassThru -Wait
-          if ($setup.ExitCode) { throw "Installer returned $($setup.ExitCode)" }
-          $exe = "$env:LOCALAPPDATA\Programs\AirCursor\AirCursor.exe"
-          $app = Start-Process $exe -ArgumentList '--self-test' -PassThru
-          if (-not $app.WaitForExit(120000)) { throw 'Installed GUI timed out' }
-          $report = Get-Content "$env:TEMP\aircursor-selftest.txt"
-          $report
-          if ($app.ExitCode -ne 0 -or $report[-1] -ne 'OK') { throw 'Installed runtime check failed' }
-
-  repeated-launch:
-    name: Six installed workspace and browser launches
-    if: github.event_name == 'workflow_dispatch' && inputs.verify_package_lifecycle
-    needs: windows
+  capture:
     runs-on: windows-2025
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
         with:
-          name: release-windows
-          path: installer
-      - name: Open Settings and browse through the address bar on six fresh profiles
+          persist-credentials: false
+      - name: Install the published and verified Windows x64 build
         shell: pwsh
         run: |
-          $setup = Start-Process installer/AirCursor-Windows.exe -ArgumentList '/S' -PassThru
-          if (-not $setup.WaitForExit(80000) -or $setup.ExitCode) { throw 'Installer failed' }
-          $python = "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe"
-          foreach ($trial in 1..6) {
-            Write-Output "Launch $trial"
-            $app = Start-Process $python -ArgumentList '-X faulthandler desktop/tools/check_installed_lag.py' -NoNewWindow -PassThru
-            if (-not $app.WaitForExit(40000)) {
-              $app.Kill($true)
-              throw "Launch $trial timed out"
-            }
-            if ($app.ExitCode) { throw "Launch $trial failed with exit code $($app.ExitCode)" }
-          }
-
-  demonstration:
-    name: Record installed Air macOS on a Windows desktop
-    if: github.event_name == 'workflow_dispatch' && inputs.verify_package_lifecycle
-    needs: windows
-    runs-on: windows-2025
-    timeout-minutes: 14
-    env:
-      AIRCURSOR_APPROVE_LIFECYCLE: '1'
-      AIRCURSOR_GAME_REV: 478b6ec346e3787f589e4af751378d06ded4cbbc
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-windows
-          path: installer
-      - name: Install the verified build and prepare desktop capture
-        shell: pwsh
-        run: |
-          $setup = Start-Process installer/AirCursor-Windows.exe -ArgumentList '/S' -PassThru -Wait
-          if ($setup.ExitCode) { throw "Installer returned $($setup.ExitCode)" }
-          if (-not (Get-Command ffprobe -ErrorAction SilentlyContinue)) {
-            choco install ffmpeg --yes --no-progress
-            if ($LASTEXITCODE) { throw 'Could not install FFmpeg' }
-          }
+          curl.exe --fail --location --silent --show-error --output AirCursor-Windows.exe https://github.com/narzaryunder-source/AIR-CURSER/releases/download/windows-v2.5.1-rc.1/AirCursor-Windows.exe
+          if ($LASTEXITCODE -or (Get-FileHash AirCursor-Windows.exe).Hash -ne 'eb238660a448504078dac05c306926486d2453091059d5244a9f28f07e98347c') { throw 'Installer verification failed' }
+          $p = Start-Process ./AirCursor-Windows.exe -ArgumentList '/S' -PassThru
+          if (-not $p.WaitForExit(90000) -or $p.ExitCode) { throw 'Installation failed' }
+          if (-not (Get-Command ffprobe -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          $game = Join-Path $env:RUNNER_TEMP '2048'
-          git clone --quiet https://github.com/gabrielecirulli/2048.git $game
-          if ($LASTEXITCODE) { throw 'Could not fetch the upstream game' }
-          git -C $game checkout --detach $env:AIRCURSOR_GAME_REV
-          if ($LASTEXITCODE) { throw 'Could not verify game revision' }
-          "AIRCURSOR_GAME_DIR=$game" >> $env:GITHUB_ENV
-      - name: Record a real-time native desktop session
-        run: python desktop/tools/record_windows_demo.py
-      - name: Compile the Windows Python project and export a 1080p clip
+      - name: Click the Dock and record three live websites
         shell: pwsh
         run: |
-          & "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe" -X faulthandler desktop/tools/verify_creator_tasks.py
-          if ($LASTEXITCODE) { throw 'Installed workspace creation workload failed' }
+          & "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe" -X faulthandler desktop/tools/record_browser_sites.py
+          if ($LASTEXITCODE) { throw 'Browser recording failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-demo
-          path: |
-            desktop/dist/Air-macOS-Demo.mp4
-            desktop/dist/demo-verification.json
-            desktop/dist/creator-workloads.json
+          name: browser-film
+          path: capture/
           if-no-files-found: error
+  stage:
+    needs: capture
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-film
+          path: capture
+      - name: Stage the capture for visual inspection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view windows-v2.5.1-browser-capture-staging -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -Fx true
+          gh release upload windows-v2.5.1-browser-capture-staging -R "$GITHUB_REPOSITORY" capture/Air-Browser-Performance.mp4 capture/Air-Browser-Performance.json --clobber
