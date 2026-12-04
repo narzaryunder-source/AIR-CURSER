@@ -37,7 +37,14 @@ def main():
         def measure(name, function):
             print(name, flush=True)
             begin = time.perf_counter()
-            result = function()
+            if name == "open_settings_ms":
+                import cProfile, pstats
+                profile = cProfile.Profile()
+                result = profile.runcall(function)
+                pstats.Stats(profile).strip_dirs().sort_stats("cumtime").print_stats(24)
+                pstats.Stats(profile).strip_dirs().sort_stats("tottime").print_stats(12)
+            else:
+                result = function()
             metrics[name] = round((time.perf_counter() - begin) * 1000, 2)
             return result
 
