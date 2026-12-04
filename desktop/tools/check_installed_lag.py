@@ -1,4 +1,7 @@
 """Exercise the installed workspace repeatedly on a fresh interactive Windows runner."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import threading
 import faulthandler
 import json
 import os
@@ -58,10 +61,13 @@ def main():
                 browser = d.panels["Air Browser"].content
                 page = Path(folder) / "page.html"
                 page.write_text("<title>AirCursor local navigation check</title><p>Hello Windows</p>")
-                from PySide6.QtCore import QUrl
-                tab = browser.current()
-                tab.setUrl(QUrl.fromLocalFile(str(page)))
+                server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=folder))
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                app.aboutToQuit.connect(server.server_close)
                 begin = time.perf_counter()
+                browser.address.setText(f"http://127.0.0.1:{server.server_port}/page.html")
+                QTest.keyClick(browser.address, Qt.Key.Key_Return)
+                tab = browser.current()
                 while tab.title() != "AirCursor local navigation check" and time.perf_counter()-begin < 5:
                     QTest.qWait(15)
                 assert tab.title() == "AirCursor local navigation check"
