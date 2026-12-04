@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QMenu,
+    QStyle,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -88,13 +89,21 @@ class Browser(QWidget):
         self.address.setPlaceholderText("Search or enter a web address")
         self.address.setMinimumHeight(32)
         self.address.returnPressed.connect(lambda: self.navigate(self.current(), self.address.text()))
-        more = button("⋯", self.menu, "Browser menu")
+        more = button("…", self.menu, "Browser menu")
+        more.setAccessibleName("Browser menu")
         self.more = more
+
+        def navigation_button(name, symbol, action):
+            control = button("", lambda: self.web_action(action), name)
+            control.setAccessibleName(name)
+            control.setIcon(self.style().standardIcon(symbol))
+            return control
+
         row(
             layout,
-            button("←", lambda: self.web_action("back"), "Back"),
-            button("→", lambda: self.web_action("forward"), "Forward"),
-            button("↻", lambda: self.web_action("reload"), "Reload"),
+            navigation_button("Back", QStyle.StandardPixmap.SP_ArrowBack, "back"),
+            navigation_button("Forward", QStyle.StandardPixmap.SP_ArrowForward, "forward"),
+            navigation_button("Reload", QStyle.StandardPixmap.SP_BrowserReload, "reload"),
             self.address,
             button("+", lambda: self.add(), "New tab"),
             button("Downloads", self.show_downloads),

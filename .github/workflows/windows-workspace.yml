@@ -161,6 +161,34 @@ jobs:
           $report
           if ($app.ExitCode -ne 0 -or $report[-1] -ne 'OK') { throw 'Installed runtime check failed' }
 
+  repeated-launch:
+    name: Six installed workspace and browser launches
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_package_lifecycle
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-windows
+          path: installer
+      - name: Open Settings and browse through the address bar on six fresh profiles
+        shell: pwsh
+        run: |
+          $setup = Start-Process installer/AirCursor-Windows.exe -ArgumentList '/S' -PassThru
+          if (-not $setup.WaitForExit(80000) -or $setup.ExitCode) { throw 'Installer failed' }
+          $python = "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe"
+          foreach ($trial in 1..6) {
+            Write-Output "Launch $trial"
+            $app = Start-Process $python -ArgumentList '-X faulthandler desktop/tools/check_installed_lag.py' -NoNewWindow -PassThru
+            if (-not $app.WaitForExit(40000)) {
+              $app.Kill($true)
+              throw "Launch $trial timed out"
+            }
+            if ($app.ExitCode) { throw "Launch $trial failed with exit code $($app.ExitCode)" }
+          }
+
   demonstration:
     name: Record installed Air macOS on a Windows desktop
     if: github.event_name == 'workflow_dispatch' && inputs.verify_package_lifecycle

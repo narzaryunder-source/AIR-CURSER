@@ -1,5 +1,6 @@
 """Windows service lifecycle and native application windows, with a Qt Quick desktop surface."""
 
+import codecs
 import ctypes
 from ctypes import wintypes
 import os
@@ -43,6 +44,10 @@ class Desktop(QMainWindow):
     names = [n for n in ICONS if n not in ("Terminal", "Downloads", "Control Center")]
 
     def __init__(self, settings=None, *, safe_mode=False):
+        if sys.platform == "win32":
+            # Load the native Unicode codec before Qt and the network worker run concurrently.
+            # The first DNS probe otherwise loads unicodedata.pyd on a background thread.
+            codecs.lookup("idna")
         super().__init__()
         self.s = settings or Settings()
         self.auth_file = Path(self.s.path).with_name("workspace-auth.json")

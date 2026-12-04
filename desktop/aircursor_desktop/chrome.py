@@ -195,7 +195,7 @@ def stylesheet(dark, glass="Regular"):
     alpha = 66 if glass == "Clear" else 128
     glass_fill = f"rgba(33,47,59,{alpha})" if dark else f"rgba(233,242,248,{alpha})"
     return f"""
-    QWidget {{font-family:'Segoe UI Variable Text','Segoe UI','DejaVu Sans';font-size:13px;color:{fg}}}
+    QWidget {{font-size:13px;color:{fg}}}
     QDialog,QMenu,QWidget#content,QFrame#windowBody {{background:{bg}}}
     QWidget#content {{border-bottom-left-radius:15px;border-bottom-right-radius:15px}}
     QFrame#windowBody {{border:1px solid {line};border-radius:17px}}
