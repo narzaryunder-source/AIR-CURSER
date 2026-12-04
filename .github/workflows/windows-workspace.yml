@@ -26,7 +26,9 @@ jobs:
           $setup = Start-Process $file -ArgumentList '/S' -PassThru
           if (-not $setup.WaitForExit(80000)) { throw "Installer timeout" }
           if ($setup.ExitCode) { throw "Installer returned $($setup.ExitCode)" }
-          foreach ($trial in 1..1) {
+          $package = "$env:LOCALAPPDATA/Programs/AirCursor/runtime/aircursor_desktop"
+          Copy-Item desktop/aircursor_desktop/ui.py,desktop/aircursor_desktop/chrome.py $package -Force
+          foreach ($trial in 1..6) {
             Write-Output "Installed launch $trial"
             & "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe" -X faulthandler desktop/tools/check_installed_lag.py
             if ($LASTEXITCODE) { throw "Trial $trial returned $LASTEXITCODE" }

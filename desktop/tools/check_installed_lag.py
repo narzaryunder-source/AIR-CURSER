@@ -70,6 +70,7 @@ def main():
                 page.write_text("<title>AirCursor local navigation check</title><p>Hello Windows</p>")
                 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=folder))
                 threading.Thread(target=server.serve_forever, daemon=True).start()
+                app.aboutToQuit.connect(server.shutdown)
                 app.aboutToQuit.connect(server.server_close)
                 begin = time.perf_counter()
                 browser.address.setText(f"http://127.0.0.1:{server.server_port}/page.html")
