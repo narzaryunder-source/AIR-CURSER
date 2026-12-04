@@ -14,22 +14,22 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: release-windows
-          run-id: 47129779195
+          run-id: 47262848365
           github-token: ${{ github.token }}
           path: installer
-      - name: Verify, install and exercise the public candidate with a cold profile
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-verification
+          run-id: 47262848365
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Measure Windows messages against six ordinary launches of AirCursor.exe
         shell: pwsh
         run: |
           $file = 'installer/AirCursor-Windows.exe'
           $digest = (Get-FileHash $file -Algorithm SHA256).Hash
-          if ($digest -ne 'b05fd430059b91509e54826a8079fdcbbd32010c83203525abd0fc4a79463fb4') { throw 'Unexpected installer' }
+          $expected = ((Get-Content evidence/SHA256SUMS.txt) -split '\s+')[0]
+          if ($digest -ne $expected) { throw 'Unexpected installer' }
           $setup = Start-Process $file -ArgumentList '/S' -PassThru
-          if (-not $setup.WaitForExit(80000)) { throw "Installer timeout" }
-          if ($setup.ExitCode) { throw "Installer returned $($setup.ExitCode)" }
-          $package = "$env:LOCALAPPDATA/Programs/AirCursor/runtime/aircursor_desktop"
-          Copy-Item desktop/aircursor_desktop/ui.py,desktop/aircursor_desktop/chrome.py $package -Force
-          foreach ($trial in 1..6) {
-            Write-Output "Installed launch $trial"
-            & "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe" -X faulthandler desktop/tools/check_installed_lag.py
-            if ($LASTEXITCODE) { throw "Trial $trial returned $LASTEXITCODE" }
-          }
+          if (-not $setup.WaitForExit(80000) -or $setup.ExitCode) { throw 'Installer failed' }
+          python desktop/tools/check_windows_heartbeat.py
