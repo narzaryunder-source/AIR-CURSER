@@ -1,9 +1,16 @@
 name: Record live Air Browser navigation
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      publish_reviewed:
+        description: Publish the visually reviewed Windows recording
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   capture:
+    if: inputs.publish_reviewed == false
     runs-on: windows-2025
     timeout-minutes: 6
     steps:
@@ -45,3 +52,24 @@ jobs:
         run: |
           gh release view windows-v2.5.1-browser-capture-staging -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -Fx true
           gh release upload windows-v2.5.1-browser-capture-staging -R "$GITHUB_REPOSITORY" capture/Air-Browser-Performance.mp4 capture/Air-Browser-Performance.json --clobber
+
+  publish:
+    if: inputs.publish_reviewed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the two checked browser capture files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          stage=windows-v2.5.1-browser-capture-staging
+          version=windows-v2.5.1-rc.1
+          gh release view "$stage" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -Fx true
+          gh release download "$stage" -R "$GITHUB_REPOSITORY" --pattern 'Air-Browser-Performance.*'
+          sha256sum -c <<'CHECKSUMS'
+          788478cce6e93174f53a067579b3e1f6e12d17ba4394b86200f81f09ade7c723  Air-Browser-Performance.json
+          73eaf59520153b61eda28c11fa66b38a4a2f5be5e977047cc4da05f8a93e0fb3  Air-Browser-Performance.mp4
+          CHECKSUMS
+          gh release upload "$version" -R "$GITHUB_REPOSITORY" Air-Browser-Performance.mp4 Air-Browser-Performance.json
