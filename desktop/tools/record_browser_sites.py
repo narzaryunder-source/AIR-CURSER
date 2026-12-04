@@ -83,16 +83,18 @@ def main():
                 def observe():
                     request.update(last_observed=now(), observed_title=view.title(),
                                    observed_url=view.url().toString())
-                later(now()+6, observe)
+                    view.page().runJavaScript("JSON.stringify({elements:document.querySelectorAll('*').length,images:document.images.length})",
+                                              0, lambda data: request.update(document=json.loads(data)) if data else None)
+                later(now()+5.5, observe)
             def scroll():
                 browser = desk.panels["Air Browser"].content
                 browser.current().page().runJavaScript("window.scrollBy({top:350,behavior:'smooth'})")
             later(1.5,click)
-            later(3,lambda: visit("https://github.com/",False))
-            later(8,scroll)
-            later(10.5,lambda: visit("https://pixabay.com/",True))
-            later(16.5,scroll)
-            later(19,lambda: visit("https://threejs.org/examples/webgl_animation_keyframes.html",True))
+            later(2.4,lambda: visit("https://github.com/",False))
+            later(12,lambda: visit("https://pixabay.com/",True))
+            later(18.1,lambda: visit("https://en.wikipedia.org/wiki/Solar_System",True))
+            later(25,scroll)
+            later(27,scroll)
             later(30.5,desk.close)
         def safe_begin():
             try:
