@@ -11,7 +11,7 @@ import sys
 import time
 
 import psutil
-from PySide6.QtCore import QByteArray, QEvent, Qt, QPoint, QTimer, QUrl, Signal
+from PySide6.QtCore import Q_ARG, QByteArray, QEvent, QMetaObject, Qt, QPoint, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QIcon, QKeySequence, QShortcut
 from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import (
@@ -1000,9 +1000,12 @@ class Desktop(QMainWindow):
         self.host.stop()
         for panel in self.panels.values():
             panel.hide()
-        self.view.setSource(QUrl())
+        # Unload QML in Qt's event dispatcher. Synchronous teardown in this Python
+        # callback can wait on a Qt image-loader thread which needs the GIL.
+        queued = Qt.ConnectionType.QueuedConnection
+        QMetaObject.invokeMethod(self.view, "setSource", queued, Q_ARG(QUrl, QUrl()))
+        QMetaObject.invokeMethod(QApplication.instance(), "quit", queued)
         event.accept()
-        QApplication.quit()
 
 
 def main(*, safe_mode=False, at_sign_in=False):
