@@ -54,7 +54,11 @@ class Desktop(QMainWindow):
         self.authenticated = False
         self.checked_ticket = False
         self.safe_mode = safe_mode
-        self.low_memory = low_memory(self.s)
+        self.base_low_memory = low_memory(self.s)
+        self.adaptation = None
+        self.session_memory = False
+        self.session_busy = False
+        self.adaptation_report = ""
         self.taskbar = Taskbar()
         self.restore_enabled = not safe_mode and self.s.get("restore", True)
         self.hot = Hotspot(self.s)
@@ -405,8 +409,15 @@ class Desktop(QMainWindow):
                 self.layout_save_timer.start()
         self.resume_panel_restore()
 
+    @property
+    def low_memory(self):
+        return self.base_low_memory or (self.session_memory and self.s.get("low_memory") is None)
+
+    def conserving_cpu(self):
+        return self.session_busy and self.s.get("profile") is None
+
     def effects(self):
-        return not (self.safe_mode or self.low_memory or self.background) and PROFILES.get(self.s.get("profile"), PROFILES["Balanced"])[1]
+        return not (self.safe_mode or self.low_memory or self.background or self.conserving_cpu()) and PROFILES.get(self.s.get("profile"), PROFILES["Balanced"])[1]
 
     def preference(self, key, value):
         updates = {key: value}
@@ -414,7 +425,8 @@ class Desktop(QMainWindow):
             updates["browser_history"] = []
         self.s.set(**updates)
         if key == "low_memory":
-            self.low_memory = low_memory(self.s)
+            self.base_low_memory = low_memory(self.s)
+            self.update_browser_memory()
             for panel in self.panels.values():
                 panel.update_effects()
             if self.low_memory:
@@ -507,14 +519,74 @@ class Desktop(QMainWindow):
             self.showNormal()
             self.shell.changed.emit()
 
-    def enable_desktop_mode(self):
+    def start_adaptation(self):
+        if self.adaptation is None:
+            from .adaptation import Adaptation
+
+            self.adaptation = Adaptation(self)
+            self.adaptation.begin()
+        else:
+            self.adaptation.show()
+            self.adaptation.raise_()
+
+    def update_browser_memory(self):
+        if "Air Browser" in self.panels:
+            self.panels["Air Browser"].content.lightweight = self.browser_memory_override()
+
+    def browser_memory_override(self):
+        return True if self.session_memory and self.s.get("low_memory") is None else None
+
+    def update_session_tuning(self, memory, busy):
+        self.session_memory, self.session_busy = memory, busy
+        if self.low_memory:
+            self.panel_restore_queue.clear()
+            self.panel_restore_timer.stop()
+        self.update_browser_memory()
+        for panel in self.panels.values():
+            panel.update_effects()
+        self.shell.sceneChanged.emit()
+        self.shell.changed.emit()
+        if not self.locked:
+            self.timer.start(self.refresh_interval())
+            self.refresh_control(update_shell=False)
+
+    def finish_adaptation(self, dialog, result):
+        if dialog is not self.adaptation:
+            return
+        self.adaptation = None
+        dialog.stop()
+        if self.locked or not self.desktop_mode or not self.desktop_mode.enabled:
+            return
+        if result is None:
+            self.adaptation_report = "Connection check ended with too few resource readings. Current settings retained."
+        else:
+            self.update_session_tuning(*result)
+            changes = []
+            if self.browser_memory_override():
+                changes.append("low-memory workspace")
+            if self.conserving_cpu():
+                changes.append("reduced desktop effects and background polling")
+            self.adaptation_report = ("Connection check complete · " +
+                                      (", ".join(changes) if changes else "current performance settings retained"))
+        self.refresh_control(update_shell=False)
+        self.notify(self.adaptation_report)
+
+    def end_adaptation(self):
+        if self.adaptation is not None:
+            dialog, self.adaptation = self.adaptation, None
+            dialog.stop()
+        self.adaptation_report = ""
+        if self.session_memory or self.session_busy:
+            self.update_session_tuning(False, False)
+
+    def enable_desktop_mode(self, *, adapt=False):
         if self.locked or self.safe_mode or os.name != "nt":
             return
         if self.desktop_mode is None:
             from .desktop_mode import DesktopMode
 
             self.desktop_mode = DesktopMode(self)
-        self.desktop_mode.enable()
+        self.desktop_mode.enable(adapt=adapt)
 
     def install_workspace_hotkey(self):
         if os.name == "nt" and not self.safe_mode and not self.workspace_hotkey:
@@ -622,6 +694,8 @@ class Desktop(QMainWindow):
         seconds = PROFILES.get(self.s.get("profile"), PROFILES["Balanced"])[0]
         if self.background:
             seconds = min(seconds, 8) if self.has_hotspot_policy() else 30
+        if self.conserving_cpu() and not self.has_hotspot_policy():
+            seconds = max(seconds, 12)
         if self.low_memory and not self.has_hotspot_policy():
             seconds = max(seconds, 30)
         return seconds * 1000
@@ -787,7 +861,8 @@ class Desktop(QMainWindow):
             if name == "Air Browser":
                 from .browser import Browser
 
-                content = Browser(self.s, recovery_mode=self.safe_mode, defer_restore=not activate)
+                content = Browser(self.s, recovery_mode=self.safe_mode, defer_restore=not activate,
+                                  lightweight=self.browser_memory_override())
             elif name == "Files":
                 from .files import Files
 

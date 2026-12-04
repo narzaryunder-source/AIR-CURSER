@@ -82,6 +82,7 @@ class DesktopMode(QObject):
     def __init__(self, desktop):
         super().__init__(desktop)
         self.desktop = desktop
+        self.adapt_requested = False
         self.enabled = False
         self.requested = False
         self.reenter = False
@@ -101,9 +102,11 @@ class DesktopMode(QObject):
         self.timeout = QTimer(self, interval=3500, singleShot=True)
         self.timeout.timeout.connect(self.watchdog_stopped)
 
-    def enable(self):
+    def enable(self, *, adapt=False):
+        self.adapt_requested |= adapt
         if self.enabled:
             self.desktop.showFullScreen()
+            self.adapt_if_requested()
             return
         if self.requested:
             return
@@ -116,6 +119,11 @@ class DesktopMode(QObject):
         self.requested = True
         self.timeout.start()
         self.process.start(executable or str(packaged), [])
+
+    def adapt_if_requested(self):
+        if self.adapt_requested:
+            self.adapt_requested = False
+            self.desktop.start_adaptation()
 
     def disarm_if_cancelled(self):
         if not self.requested and not self.enabled:
@@ -137,6 +145,7 @@ class DesktopMode(QObject):
                 self.surface_refresh.start()
                 self.pulse()
                 self.sync_surfaces()
+                self.adapt_if_requested()
             elif code == ord("A"):
                 self.last_ack = time.monotonic()
             elif code == ord("F"):
@@ -145,7 +154,8 @@ class DesktopMode(QObject):
                 self.desktop.switch_to_windows(emergency=True)
 
     def stop(self):
-        self.reenter = self.requested = self.enabled = False
+        self.reenter = self.requested = self.enabled = self.adapt_requested = False
+        self.desktop.end_adaptation()
         self.heartbeat.stop()
         self.surface_refresh.stop()
         self.timeout.stop()
@@ -181,6 +191,8 @@ class DesktopMode(QObject):
             self.sync_surfaces()
 
     def pause(self):
+        self.adapt_requested = False
+        self.desktop.end_adaptation()
         if self.enabled:
             self.process.write(b"P")
             self.remove_surfaces()

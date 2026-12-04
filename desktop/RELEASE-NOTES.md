@@ -1,3 +1,7 @@
+# Windows 2.5.2 RC 1
+
+**Enable Air macOS** starts a nonblocking 30-second resource check after the Windows recovery watchdog is ready. The progress window shows actual CPU, available RAM and power readings. When measurements justify it, AirCursor reduces its own effects, polling and memory use to leave resources for foreground applications. The result is temporary. Return to Windows, locking or exiting clears it. Existing manual preferences take priority.
+
 # Windows 2.5.1 RC 1
 
 AirCursor loads the contents of Spotlight, the launcher, Control Center and Overview when opened and releases them on dismissal. Installed application icons load off the interface thread. The launcher queries the native Windows AppsFolder directly, with Get-StartApps as a fallback. Files skips Windows lookups for custom folder icons that it already draws itself. Automatic low-memory mode now applies to Windows computers with up to 4 GiB of RAM or 1.5 GiB or less available. Saved applications remain available in the Dock, and an explicit low-memory preference takes priority.

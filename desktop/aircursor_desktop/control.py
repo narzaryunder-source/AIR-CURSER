@@ -279,7 +279,7 @@ class Controls(QObject):
             )
         else:
             self.remote.setText("Phone receiver is off.")
-        self.metrics.setText(desk.metrics_text)
+        self.metrics.setText("\n".join(filter(None, (desk.metrics_text, desk.adaptation_report))))
 
     def gpu(self):
         def gather():
@@ -446,7 +446,7 @@ class Preferences(QWidget):
             from .desktop_integration import StartupShortcut
 
             if not desk.safe_mode:
-                row(workspace, button("Enable Air macOS", desk.enable_desktop_mode),
+                row(workspace, button("Enable Air macOS", lambda: desk.enable_desktop_mode(adapt=True)),
                     button("Return to Windows", desk.switch_to_windows)).addStretch()
                 hint = label("Emergency return: Ctrl+Alt+Shift+Backspace")
                 workspace.addWidget(hint)
