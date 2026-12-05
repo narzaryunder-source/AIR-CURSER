@@ -531,7 +531,9 @@ class Desktop(QMainWindow):
 
     def update_browser_memory(self):
         if "Air Browser" in self.panels:
-            self.panels["Air Browser"].content.lightweight = self.browser_memory_override()
+            browser = self.panels["Air Browser"].content
+            browser.lightweight = self.browser_memory_override()
+            browser.queue_idle_check()
 
     def browser_memory_override(self):
         return True if self.session_memory and self.s.get("low_memory") is None else None
@@ -575,9 +577,12 @@ class Desktop(QMainWindow):
         if self.adaptation is not None:
             dialog, self.adaptation = self.adaptation, None
             dialog.stop()
+        had_report = bool(self.adaptation_report)
         self.adaptation_report = ""
         if self.session_memory or self.session_busy:
             self.update_session_tuning(False, False)
+        elif had_report:
+            self.refresh_control(update_shell=False)
 
     def enable_desktop_mode(self, *, adapt=False):
         if self.locked or self.safe_mode or os.name != "nt":
@@ -669,7 +674,9 @@ class Desktop(QMainWindow):
             return value
 
     def profile(self, value, save=True):
-        if value not in PROFILES:
+        if value == "Automatic":
+            value = None
+        elif value not in PROFILES:
             value = "Balanced"
         if save:
             self.s.set(profile=value)

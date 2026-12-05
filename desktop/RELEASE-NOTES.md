@@ -1,3 +1,7 @@
+# Windows 2.5.3 RC 1
+
+Settings → Performance can switch from a manual profile back to Automatic. Changes in the memory policy now schedule an idle-tab check in an already-open Air Browser. Returning to Windows clears the visible connection report even after a check that retained the current settings. The connection dialog reports an unknown power source as unavailable.
+
 # Windows 2.5.2 RC 1
 
 **Enable Air macOS** starts a nonblocking 30-second resource check after the Windows recovery watchdog is ready. The progress window shows actual CPU, available RAM and power readings. When measurements justify it, AirCursor reduces its own effects, polling and memory use to leave resources for foreground applications. The result is temporary. Return to Windows, locking or exiting clears it. Existing manual preferences take priority.

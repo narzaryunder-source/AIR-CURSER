@@ -55,3 +55,80 @@ def test_session_tuning_and_cancel(tmp_path, monkeypatch):
         d.desktop_mode = None
         d.close()
         app.processEvents()
+
+
+@pytest.fixture
+def desktop(tmp_path, monkeypatch):
+    if os.name != "nt" and not os.getenv("DISPLAY"):
+        monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from aircursor_desktop.ui import Desktop
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setenv("AIRCURSOR_HOME", str(tmp_path))
+    desk = Desktop(Settings())
+    desk.locked = False
+    try:
+        yield desk
+    finally:
+        desk.close()
+        app.processEvents()
+
+
+def test_return_to_automatic_profile(desktop):
+    combo = desktop.open("Settings").controls.profile
+    combo.setCurrentText("Quality")
+    assert desktop.s.get("profile") == "Quality"
+    desktop.update_session_tuning(False, True)
+    assert not desktop.conserving_cpu()
+    combo.setCurrentText("Automatic")
+    assert desktop.conserving_cpu()
+    assert Settings().get("profile") is None
+
+
+def test_memory_change_rechecks_open_browser(desktop):
+    from PySide6.QtWebEngineWidgets import QWebEngineView
+    browser = desktop.open("Air Browser", activate=False)
+    browser._view_type = QWebEngineView  # Exercise the open-engine timer without networking.
+    browser.sleeper.stop()
+    desktop.update_session_tuning(True, False)
+    assert browser.lightweight is True
+    assert browser.sleeper.isActive()
+
+
+def test_end_check_clears_visible_report(desktop):
+    controls = desktop.open("Settings").controls
+    desktop.background = False
+    desktop.adaptation_report = "Connection check complete"
+    desktop.refresh_control()
+    assert "Connection check complete" in controls.metrics.text()
+    desktop.end_adaptation()
+    assert "Connection check complete" not in controls.metrics.text()
+
+
+def test_unknown_power_supply(monkeypatch):
+    from aircursor_desktop import adaptation
+    battery = SimpleNamespace(power_plugged=None, percent=14)
+    monkeypatch.setattr(adaptation.psutil, "sensors_battery", lambda: battery)
+    monkeypatch.setattr(adaptation.psutil, "cpu_percent", lambda **kwargs: 20)
+    reading = adaptation.sample_resources()
+    assert not reading.low_battery
+    assert reading.power == "Power status unavailable"
+
+
+def test_hide_continues_and_lock_discards_pending_reading(desktop, monkeypatch):
+    from PySide6.QtWidgets import QPushButton
+    from aircursor_desktop.desktop_mode import DesktopMode
+    desktop.desktop_mode = DesktopMode(desktop)
+    pending = []
+    monkeypatch.setattr(desktop.work, "run", lambda task, done, failed: pending.append(done))
+    desktop.start_adaptation()
+    dialog = desktop.adaptation
+    next(b for b in dialog.findChildren(QPushButton) if b.text() == "Use workspace now").click()
+    assert not dialog.isVisible() and dialog.timer.isActive()
+    pending.pop()(Sample(2, 6, 8, False, "Plugged in"))
+    assert len(dialog.samples) == 1
+    dialog.next_sample = 0
+    dialog.tick()
+    desktop.suspend_workspace()
+    pending.pop()(Sample(100, .25, 8, True, "Battery"))
+    assert not dialog.timer.isActive() and desktop.adaptation is None
+    assert len(dialog.samples) == 1 and not desktop.session_memory

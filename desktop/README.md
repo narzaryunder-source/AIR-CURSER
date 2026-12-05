@@ -12,14 +12,14 @@ Turn on **Settings → Workspace → Start AirCursor at Windows sign-in** to ope
 
 Open **Settings → Workspace → Enable Air macOS** in an installed copy. The desktop uses AirCursor-owned surfaces and keeps Windows Explorer available underneath. Use **Return to Windows** to switch back, then use the taskbar or **Ctrl+Alt+Shift+A** to restore the workspace. **Alt+Tab**, the Windows key and Windows security shortcuts keep their normal behavior.
 
-Enabling Air macOS starts a 30-second connection animation once desktop recovery is ready. It checks CPU load, available memory and power about every two seconds. **Use workspace now** hides the animation and continues the check. **Return to Windows** cancels it. Sustained CPU pressure or a low battery reduces AirCursor effects and background polling. Low available memory enables lighter wallpaper, deferred window restoration and earlier unloading of eligible inactive browser tabs. Manual performance and memory preferences take precedence. The result appears in **Settings → Performance** for the desktop session.
+Enabling Air macOS starts a 30-second connection animation once desktop recovery is ready. It checks CPU load, available memory and power about every two seconds. **Use workspace now** hides the animation and continues the check. **Return to Windows** cancels it. Sustained CPU pressure or a low battery reduces AirCursor effects and background polling. Low available memory enables lighter wallpaper, deferred window restoration and earlier unloading of eligible inactive browser tabs. Manual performance and memory preferences take precedence. Choose **Automatic** in Settings → Performance to resume adaptive tuning. The result appears in **Settings → Performance** for the desktop session.
 
 
 **Ctrl+Alt+Shift+Backspace** is the independent emergency shortcut. A responsive workspace can return without closing. If the workspace stops responding, the watchdog can close it and Windows becomes visible. An abrupt close can lose unsaved work inside AirCursor. A standalone browser or another Windows application keeps its own process. If the shortcut is occupied or recovery fails to start, Air macOS will stay disabled. The Start menu still offers **AirCursor (Safe Mode)**.
 
 ## Install AirCursor for Windows
 
-1. Download `AirCursor-Windows.exe` and `SHA256SUMS.txt` from the [Windows 2.5.2 RC 1 download page](https://github.com/narzaryunder-source/AIR-CURSER/releases/tag/windows-v2.5.2-rc.1).
+1. Download `AirCursor-Windows.exe` and `SHA256SUMS.txt` from the [Windows 2.5.3 RC 1 download page](https://github.com/narzaryunder-source/AIR-CURSER/releases/tag/windows-v2.5.3-rc.1).
 2. In PowerShell, run `Get-FileHash .\AirCursor-Windows.exe -Algorithm SHA256` and compare the digest. The installer is unsigned.
 3. Close any running AirCursor instance. Run the installer in your normal Windows account. It installs the x64 application under `%LOCALAPPDATA%\Programs\AirCursor` and adds **AirCursor** to Start. It includes Python, Qt Quick, Qt WebEngine, the Chromium helper, mDNS discovery and the Windows receiver. Allow approximately 600 MiB of free space for the installed application, plus space for browser data, downloads and any optional AI runtime and model.
 4. Open **AirCursor** from Start to go directly to the workspace. Upgrades keep the settings in `%APPDATA%\AirCursor\settings.json`.

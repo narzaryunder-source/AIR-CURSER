@@ -25,12 +25,18 @@ def main():
         app = QApplication([])
         desk = ui.Desktop()
         desk.start()
+        frames = Path("connection-frames")
+        frames.mkdir(exist_ok=True)
+        timestamps = []
         report = {}
         errors = []
         def check():
             dialog = desk.adaptation
             if dialog:
-                report.setdefault("visible_at", time.monotonic())
+                now = time.monotonic()
+                report.setdefault("visible_at", now)
+                timestamps.append(now - report["visible_at"])
+                assert dialog.grab().save(str(frames / f"{len(timestamps):04}.png"))
                 report["samples"] = len(dialog.samples)
                 if dialog.samples and dialog.progress.value() > 55 and "screenshot" not in report:
                     assert dialog.isVisible() and not dialog.isModal() and desk.desktop_mode.enabled
@@ -39,7 +45,9 @@ def main():
             elif desk.adaptation_report:
                 duration = time.monotonic() - report["visible_at"]
                 assert 29 <= duration < 60 and report["samples"] >= 3
+                (frames / "timing.json").write_text(json.dumps(timestamps + [duration]))
                 report["duration_s"] = round(duration, 2)
+                report["preview_captures"] = len(timestamps)
                 report["result"] = desk.adaptation_report
                 del report["visible_at"]
                 desk.start_adaptation()

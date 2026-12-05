@@ -31,7 +31,7 @@ def sample_resources():
     except (NotImplementedError, OSError, psutil.Error):
         battery = None
     low_battery = bool(battery and battery.power_plugged is False and battery.percent <= 25)
-    power = "Power status unavailable" if battery is None else (
+    power = "Power status unavailable" if battery is None or battery.power_plugged is None else (
         "Plugged in" if battery.power_plugged else f"Battery {battery.percent:.0f}%"
     )
     return Sample(cpu, memory.available / 2**30, memory.total / 2**30, low_battery, power)

@@ -59,10 +59,10 @@ jobs:
         shell: pwsh
         run: |
           $previous = Join-Path $env:RUNNER_TEMP 'AirCursor-Windows-previous.exe'
-          curl.exe --fail --location --retry 3 --output $previous https://github.com/narzaryunder-source/AIR-CURSER/releases/download/windows-v2.5.1-rc.1/AirCursor-Windows.exe
-          if ($LASTEXITCODE -or (Get-FileHash $previous -Algorithm SHA256).Hash -ne 'eb238660a448504078dac05c306926486d2453091059d5244a9f28f07e98347c') { throw 'Previous installer verification failed' }
+          curl.exe --fail --location --retry 3 --output $previous https://github.com/narzaryunder-source/AIR-CURSER/releases/download/windows-v2.5.2-rc.1/AirCursor-Windows.exe
+          if ($LASTEXITCODE -or (Get-FileHash $previous -Algorithm SHA256).Hash -ne 'cc4c3644dcf8a74494a730e5719d48a40be4391c07caf73fbf270edba8c8d030') { throw 'Previous installer verification failed' }
           if ((Get-Item desktop/dist/AirCursor-Windows.exe).Length -gt (Get-Item $previous).Length + 2MB) { throw 'The installer exceeds its size budget' }
-          ./desktop/tools/verify_install.ps1 -Installer desktop/dist/AirCursor-Windows.exe -PreviousInstaller $previous -PreviousVersion 2.5.1
+          ./desktop/tools/verify_install.ps1 -Installer desktop/dist/AirCursor-Windows.exe -PreviousInstaller $previous -PreviousVersion 2.5.2
           Copy-Item "$env:TEMP/aircursor-selftest.txt" desktop/dist/aircursor-selftest.txt
       - name: Verify connection adaptation on the installed Windows build
         shell: pwsh
@@ -71,6 +71,9 @@ jobs:
           if ($setup.ExitCode) { throw 'Installation failed' }
           & "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe" -X faulthandler desktop/tools/verify_adaptation.py
           if ($LASTEXITCODE) { throw 'Connection adaptation check failed' }
+          python -m pip install Pillow
+          if ($LASTEXITCODE) { throw 'Could not install the preview encoder' }
+          python desktop/tools/encode_connection_preview.py
       - uses: actions/upload-artifact@v4
         with:
           name: connection-evidence
