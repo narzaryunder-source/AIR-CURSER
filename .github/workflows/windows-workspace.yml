@@ -138,7 +138,7 @@ jobs:
           [[ "$RUN_ID" =~ ^[0-9]+$ && "$RELEASE_TAG" =~ ^windows-[A-Za-z0-9.-]+$ ]]
           workflow_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/windows-workspace.yml" --jq .id)
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
-          sha=$(jq -er --argjson workflow "$workflow_id" --arg tag "$RELEASE_TAG" 'select(.workflow_id == $workflow and (.head_branch == "windows/aircursor-workspace" or ($tag == "windows-v2.3.0-rc.1" and .head_branch == "windows/independent-browser-ai") or ($tag == "windows-v2.3.1" and .head_branch == "windows/low-memory-fullscreen") or ($tag == "windows-v2.3.2" and .head_branch == "windows/desktop-switching") or ($tag == "windows-v2.4.0-rc.1" and .head_branch == "windows/air-macos-recovery") or ($tag == "windows-v2.4.1-rc.1" and .head_branch == "windows/performance-audit") or ($tag == "windows-v2.5.0-rc.1" and .head_branch == "windows/tahoe-workspace") or ($tag == "windows-v2.5.1-rc.1" and .head_branch == "windows/responsive-launch") or ($tag == "windows-v2.5.2-rc.1" and .head_branch == "windows/adaptive-connection")) and .conclusion == "success") | .head_sha' "$RUNNER_TEMP/run.json")
+          sha=$(jq -er --argjson workflow "$workflow_id" --arg tag "$RELEASE_TAG" 'select(.workflow_id == $workflow and (.head_branch == "windows/aircursor-workspace" or ($tag == "windows-v2.3.0-rc.1" and .head_branch == "windows/independent-browser-ai") or ($tag == "windows-v2.3.1" and .head_branch == "windows/low-memory-fullscreen") or ($tag == "windows-v2.3.2" and .head_branch == "windows/desktop-switching") or ($tag == "windows-v2.4.0-rc.1" and .head_branch == "windows/air-macos-recovery") or ($tag == "windows-v2.4.1-rc.1" and .head_branch == "windows/performance-audit") or ($tag == "windows-v2.5.0-rc.1" and .head_branch == "windows/tahoe-workspace") or ($tag == "windows-v2.5.1-rc.1" and .head_branch == "windows/responsive-launch") or ($tag == "windows-v2.5.2-rc.1" and .head_branch == "windows/adaptive-connection") or ($tag == "windows-v2.5.3-rc.1" and .head_branch == "windows/connection-audit")) and .conclusion == "success") | .head_sha' "$RUNNER_TEMP/run.json")
           gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,targetCommitish |
             jq -e --arg sha "$sha" '.isDraft and .targetCommitish == $sha'
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -187,8 +187,11 @@ jobs:
               cp artifacts/windows-demo/creator-workloads.json stage/creator-workloads.json
             fi
           fi
-          if [[ "$RELEASE_TAG" == windows-v2.5.2-rc.1 ]]; then
+          if [[ "$RELEASE_TAG" == windows-v2.5.2-rc.1 || "$RELEASE_TAG" == windows-v2.5.3-rc.1 ]]; then
             jq -e '.duration_s >= 29 and .duration_s < 60 and .samples >= 3 and .return_during_check and .screenshot' artifacts/connection-evidence/AirCursor-connection.json
             cp artifacts/connection-evidence/AirCursor-connection.{png,json} stage/
+          fi
+          if [[ "$RELEASE_TAG" == windows-v2.5.3-rc.1 ]]; then
+            cp artifacts/connection-evidence/AirCursor-connection.gif stage/
           fi
           gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber stage/*
