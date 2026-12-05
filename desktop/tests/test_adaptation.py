@@ -132,3 +132,16 @@ def test_hide_continues_and_lock_discards_pending_reading(desktop, monkeypatch):
     pending.pop()(Sample(100, .25, 8, True, "Battery"))
     assert not dialog.timer.isActive() and desktop.adaptation is None
     assert len(dialog.samples) == 1 and not desktop.session_memory
+
+
+def test_last_second_caption(desktop, monkeypatch):
+    from aircursor_desktop import adaptation
+    dialog = adaptation.Adaptation(desktop)
+    dialog.show()
+    dialog.pending = True
+    monkeypatch.setattr(adaptation.time, "monotonic", lambda: dialog.started + 29.2)
+    dialog.tick()
+    try:
+        assert dialog.progress.format() == "1 second remaining"
+    finally:
+        dialog.stop()

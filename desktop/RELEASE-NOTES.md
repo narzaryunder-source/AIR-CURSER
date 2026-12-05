@@ -1,6 +1,6 @@
 # Windows 2.5.3 RC 1
 
-Settings → Performance can switch from a manual profile back to Automatic. Changes in the memory policy now schedule an idle-tab check in an already-open Air Browser. Returning to Windows clears the visible connection report even after a check that retained the current settings. The connection dialog reports an unknown power source as unavailable.
+Settings → Performance can switch from a manual profile back to Automatic. Changes in the memory policy now schedule an idle-tab check in an already-open Air Browser. Returning to Windows clears the visible connection report even after a check that retained the current settings. The connection dialog reports an unknown power source as unavailable. The last second of the countdown uses the singular caption.
 
 # Windows 2.5.2 RC 1
 

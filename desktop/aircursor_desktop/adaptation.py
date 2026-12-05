@@ -95,7 +95,8 @@ class Adaptation(QDialog):
             return
         if self.isVisible():
             self.progress.setValue(int(elapsed * 10))
-            self.progress.setFormat(f"{DURATION - int(elapsed)} seconds remaining")
+            remaining = DURATION - int(elapsed)
+            self.progress.setFormat("1 second remaining" if remaining == 1 else f"{remaining} seconds remaining")
         if not self.pending and now >= self.next_sample:
             self.pending = True
             self.next_sample = now + 2
