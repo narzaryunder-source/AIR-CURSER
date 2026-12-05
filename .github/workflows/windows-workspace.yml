@@ -59,16 +59,18 @@ jobs:
         shell: pwsh
         run: |
           $previous = Join-Path $env:RUNNER_TEMP 'AirCursor-Windows-previous.exe'
-          curl.exe --fail --location --retry 3 --output $previous https://github.com/narzaryunder-source/AIR-CURSER/releases/download/windows-v2.5.2-rc.1/AirCursor-Windows.exe
-          if ($LASTEXITCODE -or (Get-FileHash $previous -Algorithm SHA256).Hash -ne 'cc4c3644dcf8a74494a730e5719d48a40be4391c07caf73fbf270edba8c8d030') { throw 'Previous installer verification failed' }
+          curl.exe --fail --location --retry 3 --output $previous https://github.com/narzaryunder-source/AIR-CURSER/releases/download/windows-v2.5.3-rc.1/AirCursor-Windows.exe
+          if ($LASTEXITCODE -or (Get-FileHash $previous -Algorithm SHA256).Hash -ne '143adc0a9c27ead2789cfcd69672dd55b7b900d1363ca91bda9c3b4163660ed7') { throw 'Previous installer verification failed' }
           if ((Get-Item desktop/dist/AirCursor-Windows.exe).Length -gt (Get-Item $previous).Length + 2MB) { throw 'The installer exceeds its size budget' }
-          ./desktop/tools/verify_install.ps1 -Installer desktop/dist/AirCursor-Windows.exe -PreviousInstaller $previous -PreviousVersion 2.5.2
+          ./desktop/tools/verify_install.ps1 -Installer desktop/dist/AirCursor-Windows.exe -PreviousInstaller $previous -PreviousVersion 2.5.3
           Copy-Item "$env:TEMP/aircursor-selftest.txt" desktop/dist/aircursor-selftest.txt
       - name: Verify connection adaptation on the installed Windows build
         shell: pwsh
         run: |
           $setup = Start-Process desktop/dist/AirCursor-Windows.exe -ArgumentList '/S' -PassThru -Wait
           if ($setup.ExitCode) { throw 'Installation failed' }
+          & "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe" -X faulthandler desktop/tools/verify_settings_recovery.py
+          if ($LASTEXITCODE) { throw 'Installed settings recovery failed' }
           & "$env:LOCALAPPDATA/Programs/AirCursor/runtime/python.exe" -X faulthandler desktop/tools/verify_adaptation.py
           if ($LASTEXITCODE) { throw 'Connection adaptation check failed' }
           python -m pip install Pillow

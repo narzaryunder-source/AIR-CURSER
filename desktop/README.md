@@ -19,7 +19,7 @@ Enabling Air macOS starts a 30-second connection animation once desktop recovery
 
 ## Install AirCursor for Windows
 
-1. Download `AirCursor-Windows.exe` and `SHA256SUMS.txt` from the [Windows 2.5.3 RC 1 download page](https://github.com/narzaryunder-source/AIR-CURSER/releases/tag/windows-v2.5.3-rc.1).
+1. Download `AirCursor-Windows.exe` and `SHA256SUMS.txt` from the [Windows 2.5.4 RC 1 download page](https://github.com/narzaryunder-source/AIR-CURSER/releases/tag/windows-v2.5.4-rc.1).
 2. In PowerShell, run `Get-FileHash .\AirCursor-Windows.exe -Algorithm SHA256` and compare the digest. The installer is unsigned.
 3. Close any running AirCursor instance. Run the installer in your normal Windows account. It installs the x64 application under `%LOCALAPPDATA%\Programs\AirCursor` and adds **AirCursor** to Start. It includes Python, Qt Quick, Qt WebEngine, the Chromium helper, mDNS discovery and the Windows receiver. Allow approximately 600 MiB of free space for the installed application, plus space for browser data, downloads and any optional AI runtime and model.
 4. Open **AirCursor** from Start to go directly to the workspace. Upgrades keep the settings in `%APPDATA%\AirCursor\settings.json`.
@@ -151,3 +151,5 @@ Open **Air Browser** from Windows Start for a browser-only process. It can run a
 In **Air AI**, choose **Qwen3 0.6B** with Ollama running. **Keep model ready for 2 minutes** retains its weights between follow-ups at the cost of resident memory. Click **Plan app launches** and describe a task to have the local model choose up to three installed Start apps. Review the names and registered identities before opening them. Connectors can attach text from a selected Word or PowerPoint file, or up to 100 top-level names from a coding project.
 
 For MP4-compatible footage, **Files → Trim video → Fast copy** reuses the original audio and video streams. Its start point depends on source keyframes. Choose frame-accurate H.264 export when a precise cut matters.
+
+If AirCursor reports damaged preferences at startup, choose **Yes** to keep the original as `settings-damaged-*.json.bak` beside `settings.json` and open with fresh preferences. **Cancel** leaves the file in place. The desktop and standalone browser recover their own preferences separately. Workspace authentication uses its own file.

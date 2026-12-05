@@ -1039,10 +1039,14 @@ def main(*, safe_mode=False, at_sign_in=False):
             kernel.CloseHandle(wintypes.HANDLE(mutex))
             return 0
         app.aboutToQuit.connect(lambda: kernel.CloseHandle(wintypes.HANDLE(mutex)))
+    from .startup_settings import load_preferences
     try:
-        window = Desktop(safe_mode=True) if safe_mode else Desktop()
+        settings = load_preferences()
+        if settings is None:
+            return 0
+        window = Desktop(settings, safe_mode=safe_mode)
     except (OSError, ValueError) as exc:
-        QMessageBox.critical(None, "AirCursor settings", f"Could not read your saved settings.\n{exc}")
+        QMessageBox.critical(None, "AirCursor", f"Could not open the workspace.\n{exc}")
         return 1
     app.clipboard().dataChanged.connect(window.remember_clip)
     app.styleHints().colorSchemeChanged.connect(lambda _: window.apply_style())

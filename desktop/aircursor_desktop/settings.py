@@ -23,7 +23,7 @@ class Settings:
         self.path = path or os.path.join(data_dir(), "settings.json")
         self._lock = threading.Lock()
         try:
-            with open(self.path, encoding="utf-8") as f:
+            with open(self.path, "rb") as f:
                 self.data = json.load(f)
             if not isinstance(self.data, dict):
                 raise ValueError("AirCursor settings must be a JSON object.")

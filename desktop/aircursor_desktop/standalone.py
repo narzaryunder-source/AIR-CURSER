@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 from . import session
 from .browser import Browser
 from .memory import low_memory
@@ -44,7 +44,6 @@ def main():
     auth_file = root.parent / "workspace-auth.json"
     if auth_file.exists():
         from .workspace_auth import Gate
-        from PySide6.QtWidgets import QMessageBox
 
         gate = Gate(root.parent)
         try:
@@ -54,7 +53,14 @@ def main():
             QMessageBox.warning(None, "AirCursor sign-in", str(exc))
             return 1
     os.environ["AIRCURSOR_HOME"] = str(root)
-    settings = Settings()
+    from .startup_settings import load_preferences
+    try:
+        settings = load_preferences()
+    except OSError as exc:
+        QMessageBox.critical(None, "Air Browser", f"Could not open browser preferences.\n{exc}")
+        return 1
+    if settings is None:
+        return 0
     # The standalone profile is separate, but inherits the user's Windows memory preference.
     try:
         workspace_settings = Settings(root.parent / "settings.json")
