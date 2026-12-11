@@ -1,4 +1,5 @@
 """Exercise the real Ubuntu Audacity binary in an isolated graphical test session."""
+from datetime import datetime
 import math
 import os
 from pathlib import Path
@@ -13,7 +14,14 @@ home = Path.home()
 config = home / ".config/audacity"
 config.mkdir(parents=True, exist_ok=True)
 # Enable the upstream scripting module only for this temporary test user.
-(config / "audacity.cfg").write_text("""[Module]
+module = next(Path("/usr/lib").rglob("mod-script-pipe.so"))
+os.environ["AUDACITY_MODULES_PATH"] = str(module.parent)
+timestamp = datetime.fromtimestamp(module.stat().st_mtime).isoformat(timespec="seconds")
+(config / "audacity.cfg").write_text(f"""[ModulePath]
+mod-script-pipe={module}
+[ModuleDateTime]
+mod-script-pipe={timestamp}
+[Module]
 mod-script-pipe=1
 [GUI]
 ShowSplashScreen=0
@@ -29,8 +37,8 @@ with wave.open(str(source), "wb") as w:
 
 proc = subprocess.Popen(["bash", sys.argv[1]], cwd=home)
 uid = os.getuid()
-send = Path(f"/tmp/scriptpipe.to.{uid}")
-receive = Path(f"/tmp/scriptpipe.from.{uid}")
+send = Path(f"/tmp/audacity_script_pipe.to.{uid}")
+receive = Path(f"/tmp/audacity_script_pipe.from.{uid}")
 try:
     for i in range(90):
         if proc.poll() is not None:
@@ -43,6 +51,7 @@ try:
 
     with open(send, "w", buffering=1) as commands, open(receive, "rb", buffering=0) as results:
         def command(s):
+            print(s, flush=True)
             commands.write(s + "\n")
             data = b""
             deadline = time.monotonic() + 25
@@ -76,6 +85,10 @@ try:
             reference = struct.unpack("<44100h", w.readframes(44100))[::-1]
         assert max(abs(a - b) for a, b in zip(samples, reference)) <= 8
         print("Verified WAV import, reverse edit, AUP3 save/reopen and edited WAV export.")
+except BaseException:
+    subprocess.run(["xwininfo", "-root", "-tree"], check=False)
+    print((config / "audacity.cfg").read_text()[:5000])
+    raise
 finally:
     if proc.poll() is None:
         proc.terminate()

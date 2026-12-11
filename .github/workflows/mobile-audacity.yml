@@ -2,7 +2,7 @@ name: Mobile Audacity integration
 on:
   push:
     branches: ['mobile/audacity-studio']
-    paths: ['ubuntu/audacity-studio.sh', 'tools/mobile-audio/**', '.github/workflows/mobile-audacity.yml']
+    paths: ['ubuntu/audacity-studio.sh', 'tools/mobile-audio/check-editor.py', '.github/workflows/mobile-audacity.yml']
   workflow_dispatch:
 
 permissions:
