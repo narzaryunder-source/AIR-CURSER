@@ -54,6 +54,15 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon --stacktrace assembleDebug
 
+      - name: Build mobile device tests
+        if: startsWith(github.ref, 'refs/heads/mobile/')
+        run: ./gradlew --no-daemon assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/heads/mobile/')
+        with:
+          name: mobile-device-tests
+          path: app/build/outputs/apk/androidTest/debug/*.apk
+
       - name: Prepare APK
         run: |
           mkdir -p out
@@ -79,6 +88,41 @@ jobs:
         with:
           name: release-apk
           path: out/AirCursor.apk
+
+  mobile-device:
+    if: startsWith(github.ref, 'refs/heads/mobile/')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: mobile-device-tests
+          path: tests
+      - name: Enable hardware virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash tools/mobile-audio/test-phone.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-home
+          path: out/AirCursor-Mobile-Home.png
 
   # AirCursor for Windows (desktop/): tested and built on real Windows, run once (--self-test).
   windows:
