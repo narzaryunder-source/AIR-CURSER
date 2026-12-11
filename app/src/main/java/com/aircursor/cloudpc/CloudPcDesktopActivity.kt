@@ -47,6 +47,7 @@ import kotlin.math.roundToInt
 /** Full-screen AirCursor PC desktop. */
 class CloudPcDesktopActivity : ComponentActivity() {
     companion object {
+        const val OPEN_AUDACITY = "com.aircursor.OPEN_AUDACITY"
         private const val PREFS = "cloudpc_engine"
         private const val KEY_FPS = "show_fps"
         private const val KEY_PHONE_TOUCH = "phone_touch2"
@@ -445,6 +446,7 @@ class CloudPcDesktopActivity : ComponentActivity() {
             setMargins(0, 0, dp(6), 0)
         })
 
+        tools.addView(iconButton(R.drawable.ic_ui_music, "Audacity studio") { studioMenu() })
         tools.addView(iconButton(R.drawable.ic_ui_keyboard, "Keyboard") { toggleKeyboard() })
         tools.addView(iconButton(R.drawable.ic_ui_lock, "Lock and password") { lockMenu() })
         tools.addView(iconButton(R.drawable.ic_ui_globe, "Air browser and windows") { b ->
@@ -524,6 +526,8 @@ class CloudPcDesktopActivity : ComponentActivity() {
                     status.setPadding(dp(28), dp(18), dp(28), dp(18))
                     status.background = round(0xE6131A2E.toInt(), 18)
                     status.layoutParams = LinearLayout.LayoutParams(-2, -2)
+                    if (openRequestedStudio()) return@withEndAction
+                    if (intent.action == OPEN_AUDACITY) return@withEndAction
                     showTour()
                     if (tour == null) offerMonitor(monitor?.display()?.name)
                 }.start()
@@ -1168,6 +1172,10 @@ class CloudPcDesktopActivity : ComponentActivity() {
     // ---- Password lock ----
 
     private fun showLock(mode: PcLockScreen.Mode) {
+        pendingStudioRecord = false
+        activeTake?.stop()
+        openTakeWhenDone = false
+        studioDialog?.dismiss()
         remoteCursor?.show(false)
         // The monitor would show the desktop behind the password screen: back to the phone first.
         monitor?.stop()
@@ -1198,7 +1206,7 @@ class CloudPcDesktopActivity : ComponentActivity() {
         side.visibility = View.VISIBLE
         DesktopInput.target = view
         view?.requestFocus()
-        showTour()
+        if (!openRequestedStudio()) showTour()
     }
 
     private fun lockMenu() {
@@ -1622,6 +1630,77 @@ class CloudPcDesktopActivity : ComponentActivity() {
         Toast.makeText(this, "Boost: background jobs stopped", Toast.LENGTH_SHORT).show()
     }
 
+    private var activeTake: StudioTake? = null
+    private var pendingStudioRecord = false
+    private var openTakeWhenDone = false
+    private var studioDialog: AlertDialog? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openRequestedStudio()
+    }
+
+    private fun studioReady() = bootDone && lockView == null && !isFinishing && !isDestroyed &&
+        lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+
+    private fun openRequestedStudio(): Boolean {
+        if (intent.action != OPEN_AUDACITY || !studioReady()) return false
+        intent.action = null
+        air?.minimizeAll()
+        runPc("cloudpc-audacity")
+        return true
+    }
+
+    private fun studioMenu() {
+        if (!studioReady() || activeTake != null) return
+        studioDialog = AlertDialog.Builder(this)
+            .setTitle("Audacity studio")
+            .setItems(arrayOf("Open editor", "Record a phone mic take", "Import audio from phone", "Save an export to phone")) { _, i ->
+                when (i) {
+                    0 -> { air?.minimizeAll(); runPc("cloudpc-audacity") }
+                    1 -> askPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO)) { allowed ->
+                        if (allowed && lockView == null) { pendingStudioRecord = true; startPermittedTake() }
+                        else if (!allowed) Toast.makeText(this, "Microphone access is needed to record a take.", Toast.LENGTH_LONG).show()
+                    }
+                    2 -> importFiles.launch(arrayOf("audio/*", "application/octet-stream"))
+                    3 -> chooseExport()
+                }
+            }.show()
+    }
+
+    private fun startPermittedTake() {
+        if (!pendingStudioRecord || !studioReady() || activeTake != null) return
+        pendingStudioRecord = false
+        val take = StudioTake()
+        activeTake = take
+        openTakeWhenDone = false
+        val dialog = AlertDialog.Builder(this).setTitle("Phone microphone")
+            .setMessage("Recording a mono WAV take into Music/AirCursor Studio.")
+            .setCancelable(false)
+            .setPositiveButton("Stop and open") { _, _ -> openTakeWhenDone = true; take.stop() }
+            .show()
+        studioDialog = dialog
+        Thread({
+            val result = runCatching { take.capture(CloudPcEngine.rootfs(applicationContext)) }
+            runOnUiThread {
+                activeTake = null
+                if (!isDestroyed) {
+                    dialog.dismiss()
+                    result.onSuccess { file ->
+                        if (openTakeWhenDone && studioReady()) {
+                            air?.minimizeAll()
+                            runPc("cloudpc-audacity " + pcQuote("/root/Music/AirCursor Studio/" + file.name))
+                        }
+                        Toast.makeText(this, "Saved in Music/AirCursor Studio: " + file.name, Toast.LENGTH_LONG).show()
+                    }.onFailure {
+                        Toast.makeText(this, "Recording ended: " + it.localizedMessage, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }, "audacity-phone-take").start()
+    }
+
     // ---- Files between the phone and the PC ----
 
     private val importFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -1650,7 +1729,15 @@ class CloudPcDesktopActivity : ComponentActivity() {
             for (uri in uris) {
                 try {
                     val target = uniqueFile(dir, displayName(uri) ?: "file-${System.currentTimeMillis()}")
-                    contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } }
+                    val part = File.createTempFile(".import-", ".part", dir)
+                    try {
+                        requireNotNull(contentResolver.openInputStream(uri)).use { input ->
+                            part.outputStream().use { input.copyTo(it) }
+                        }
+                        java.nio.file.Files.move(part.toPath(), target.toPath())
+                    } finally {
+                        part.delete()
+                    }
                     ok++
                 } catch (_: Exception) {
                 }
@@ -1726,7 +1813,7 @@ class CloudPcDesktopActivity : ComponentActivity() {
     private fun saveToPhone(src: File, uri: Uri) {
         Thread {
             val ok = try {
-                contentResolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } }
+                requireNotNull(contentResolver.openOutputStream(uri)).use { out -> src.inputStream().use { it.copyTo(out) } }
                 true
             } catch (_: Exception) {
                 false
@@ -1802,6 +1889,7 @@ class CloudPcDesktopActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        window.decorView.post { openRequestedStudio(); startPermittedTake() }
         if (lockView == null) DesktopInput.target = view
         if (::videoPlayer.isInitialized) videoPlayer.resume()
         air?.resume()
@@ -1818,6 +1906,8 @@ class CloudPcDesktopActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        activeTake?.stop()
+        openTakeWhenDone = false
         if (::videoPlayer.isInitialized) videoPlayer.pause()
         air?.pause()
         if (DesktopInput.target === view) DesktopInput.target = null
@@ -1832,6 +1922,7 @@ class CloudPcDesktopActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        pendingStudioRecord = false
         hiddenAt = SystemClock.uptimeMillis()
         view?.disconnect()
         air?.stopped()   // its windows get new views when the app is back (no black windows)

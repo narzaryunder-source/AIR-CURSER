@@ -134,20 +134,7 @@ fun HomeScreen(
                         .padding(top = 4.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    // Greeting
-                    Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
-                        Text(
-                            user?.name?.substringBefore(' ')?.takeIf { it.isNotBlank() }?.let { "Hi, $it" } ?: "Welcome",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            "Your pocket PC – Ubuntu desktop, apps and games on your phone.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
+                    StudioCard(onOpenPc)
                     PcCard(onOpenPc)
 
                     InfoCards(onOpenHelp)
@@ -326,7 +313,7 @@ private fun DrawerEntry(
 // ---- Info cards (the person can close them) -----------------------------------------------------
 
 /** Changes when there is something new to tell; closing the card hides it until the next update. */
-private const val WHATS_NEW_ID = "whatsnew_laptop_pad"
+private const val WHATS_NEW_ID = "whatsnew_audacity_studio"
 
 @Composable
 private fun InfoCards(onOpenHelp: () -> Unit) {
@@ -338,61 +325,8 @@ private fun InfoCards(onOpenHelp: () -> Unit) {
             UiPrefs.close(context, WHATS_NEW_ID)
             whatsNew = false
         }) {
-            Bullet("Use a second phone as keyboard & touchpad – now with a full PC keyboard (Ctrl, Alt, Shift, Win, F1–F12, arrows): on it open AirCursor → Use as keyboard & touchpad; on the PC: menu → Another phone as keyboard")
-            Bullet("Monitor mode: AirCursor PC on a TV or monitor (USB-C to HDMI, on phones with video output) – this phone becomes its touchpad and keyboard")
-            Bullet("Hand control is removed – AirCursor is now only your pocket PC (no camera or accessibility permission needed)")
-            Bullet("The app PIN lock is gone too; the PC keeps its own password (lock screen)")
-            Bullet("AirCursor is now free for everyone – no plan, no key")
-            Bullet("Games: the whole screen for the game (menu bar and dock step aside), a smaller picture for 3D games = more FPS, background helper rests")
-            Bullet("The PC is lighter again: the background helper uses far less CPU")
-            Bullet("Dock: one tap opens an app; the dock no longer flickers")
-            Bullet("Touch is mouse style again: hold and move, the pointer follows your finger (change it in AirBoost → Touch)")
-            Bullet("Fixed: apps in the dock and the all-apps screen now open (and stay open)")
-            Bullet("Dock and menu bar in a lighter glass look")
-            Bullet("TS Station 1.0: 51 hand-picked PC games, 22 web games that play at once, cloud gaming (GeForce NOW, Xbox) and your phone's own games – one library")
-            Bullet("TS Station, the game console, now comes with AirCursor PC for everyone (in the dock)")
-            Bullet("New lock screen (blurred wallpaper, big clock) and a start screen with logo and progress bar")
-            Bullet("Back up your whole PC to one file and restore it on any phone: AirCursor PC → Back up the PC")
-            Bullet("Desktop widgets: clock, weather, storage, battery – they hide when a window is open")
-            Bullet("A short tour on the first start, in Hindi or English")
-            Bullet("Google Drive sync in the PC works again")
-            Bullet("Air has a new logo: a globe with a swirl of air – a real browser look")
-            Bullet("27 new games in Air Store: Hedgewars, Wesnoth, OpenTTD, Warzone 2100, Solitaire, Chess, Sudoku… and web games like Krunker, Slither.io, skribbl.io")
-            Bullet("AirCursor PC looks like a Mac: menu bar on top, dock with live dots, all-apps screen with search – drawn by the phone, so it stays smooth")
-            Bullet("New window frames: round close / minimise / maximise buttons on the left (AirMac)")
-            Bullet("Files → hold a video → Edit on the phone: opens in CapCut (or another editor) on your phone")
-            Bullet("VS Code now runs like the guide (code-server) and opens in Air: smooth, signs in by itself")
-            Bullet("Blender, Kdenlive, OpenShot, Krita: automatic speed mode while they run, plus a light Blender viewport preset")
-            Bullet("Only Air Store now – the old App Store is gone. 50+ new apps: Meet, Zoom, Teams, OBS, OpenShot, chess, courses…")
-            Bullet("Air pages a little smaller, so more fits on the screen")
-            Bullet("New AirCursor logo: the blue air-arrow (AirCursor PC in violet)")
-            Bullet("Air, like Brave: laptop-size pages and desktop YouTube, tabs with real logos, bookmarks, history")
-            Bullet("New tab page with real photos of the Earth (NASA), clock and shortcuts with real app logos")
-            Bullet("Shields: trackers and ads blocked (uBlock Origin), with a counter")
-            Bullet("Downloads: save each file in the PC, on the phone, or both – e.g. a project made with Claude")
-            Bullet("Voice assistant: tap the mic or Win+A – \"YouTube kholo\", \"search …\", \"type …\"; give it any name")
-            Bullet("App windows: Air Store (small window), TS Station and web apps open like apps, no address bar")
-            Bullet("Premium PC look: modern dark theme and icons, clean desktop, real-photo wallpaper, eagle logo")
-            Bullet("Air Store: Apple-style store – Spotify, YouTube Music, Netflix, Photopea, AI apps and PC apps")
-            Bullet("New PC look: modern dock and our own wallpaper (Windows taskbar still one tap away)")
-            Bullet("Games: smoother – the PC drops to the Game resolution while a game runs")
-            Bullet("Air – our own browser on the phone's engine: fast YouTube & AI apps, Google sign-in works")
-            Bullet("Faster setup: the ready-made PC (370 MB) is unpacked – no long install, far fewer errors")
-            Bullet("Touch like a phone: swipe scrolls with glide, hold = right click, hold + move = select")
-            Bullet("Brave: much fewer programs – YouTube and AI sites load instead of hanging")
-            Bullet("Send a problem report from the PC screen or the Close menu")
-            Bullet("Smooth video: Win+Y (or ▶ in the toolbar) plays the browser video on the phone's video chip")
-            Bullet("Share → AirCursor PC: send photos, videos and files from any app straight into the PC")
-            Bullet("Focus boost: the app in front gets the fast cores; lighter VS Code")
-            Bullet("Password for AirCursor PC, like Windows – set it at the first start or in toolbar → Lock")
-            Bullet("Smoother YouTube: videos come as H.264, much lighter for the phone (Brave and Firefox)")
-            Bullet("Game controllers work in AirCursor PC: connect one to the phone and play")
-            Bullet("Sound in AirCursor PC – videos, music and games play on the phone")
-            Bullet("GitHub and Google Drive apps; Files: Send to phone, Projects folder")
-            Bullet("PC Assistant: Claude checks and fixes the PC, builds and opens apps")
-            Bullet("24 more apps: Geany, Thonny, PDF Reader, Calculator, Paint, mpv, Remmina…")
-            Bullet("Windows keys: Win+E, Win+R, snap windows, Task Manager, screenshots, zip")
-            Bullet("Brave as default browser, Phone GPU for games, Turbo and Steady FPS")
+            Bullet("Open Audacity from the home screen. In the desktop toolbar, tap the music note to record a phone microphone take or import audio.")
+            Bullet("Use File → Save Project to keep an editable project. To send a finished mix to your phone, export audio into Desktop/To phone, then tap the music note → Save an export to phone.")
         }
     }
     if (help) {

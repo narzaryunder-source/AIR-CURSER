@@ -10,7 +10,7 @@ import java.io.File
  */
 object CloudPcTools {
     /** Bump when the files below change: they are written again on the next desktop start. */
-    const val VERSION = 43
+    const val VERSION = 44
     private const val LIB = "usr/local/lib/cloudpc"
     private const val MARK = "$LIB/.tools-version"
     private val SCRIPTS = listOf(
@@ -110,6 +110,7 @@ object CloudPcTools {
         put("usr/local/bin/cloudpc-security-update", SECURITY_UPDATE, exec = true)
         put("usr/local/bin/cloudpc-benchmark", BENCHMARK, exec = true)
         put("usr/local/bin/cloudpc-vscode", asset(c, "vscode.sh"), exec = true)
+        put("usr/local/bin/cloudpc-audacity", asset(c, "audacity-studio.sh"), exec = true)
         // Developer Setup: Python (pip, venv), FFmpeg, Node.js, git, compiler, and a check that works.
         // Optional tool: a missing file must never stop the desktop from starting.
         try {
