@@ -1,0 +1,29 @@
+name: Mobile Audacity integration
+on:
+  push:
+    branches: ['mobile/audacity-studio']
+    paths: ['ubuntu/audacity-studio.sh', 'tools/mobile-audio/**', '.github/workflows/mobile-audacity.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  editor:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the ARM64 editor and virtual desktop
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends audacity libasound2-plugins pulseaudio pulseaudio-utils xvfb xauth xdotool
+      - name: Verify the packaged launcher and editor
+        run: |
+          set -eu
+          export HOME="$(mktemp -d)"
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          dpkg-query -W audacity
+          pulseaudio --start --exit-idle-time=-1
+          xvfb-run -a dbus-run-session -- timeout 160 python3 -u tools/mobile-audio/check-editor.py "$PWD/ubuntu/audacity-studio.sh"
