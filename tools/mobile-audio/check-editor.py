@@ -50,7 +50,10 @@ try:
         )
         if found.returncode == 0 and found.stdout.strip():
             window = found.stdout.splitlines()[0]
-            subprocess.run(["xdotool", "windowactivate", "--sync", window], check=False)
+            # Xvfb runs without a window manager, so EWMH activation alone may
+            # not focus the popup; raise and focus it directly as well.
+            subprocess.run(["xdotool", "windowraise", window], check=False)
+            subprocess.run(["xdotool", "windowfocus", "--sync", window], check=False)
             # Navigate the dialog's accessible controls. A fresh Audacity
             # profile's “Get Started” action is a focusable control, but is not
             # its default button; a blind Return or close would exit Audacity.
