@@ -24,6 +24,15 @@ case "${ID,,} ${NAME,,}" in
     *blender*|*kdenlive*|*openshot*|*shotcut*|*krita*|*obs-studio*|*com.obsproject*|*darktable*|*godot*|*scribus*|*stellarium*)
         HEAVY=1; GAME=1 ;;
 esac
+# The full Antigravity IDE is an Electron editor; put only that GUI app in the
+# heavy-app profile. Its CLI remains lightweight and should not lower the desktop size.
+case "${NAME,,}" in
+    *antigravity*)
+        case "${NAME,,}" in
+            *cli*) ;;
+            *) HEAVY=1; GAME=1 ;;
+        esac ;;
+esac
 GAME_W=960; [ $HEAVY = 1 ] && GAME_W=1120
 # Big 3D games draw every pixel on the CPU: a smaller picture is the one thing that really adds FPS
 # (the app sharpens it on the phone's GPU).
