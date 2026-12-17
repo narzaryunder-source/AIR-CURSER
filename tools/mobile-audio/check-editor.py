@@ -49,9 +49,17 @@ try:
             capture_output=True, text=True, check=False,
         )
         if found.returncode == 0 and found.stdout.strip():
-            # Audacity 3.4's welcome dialog is not a standard focused button;
-            # Return can be ignored. Send a normal window close to this dialog.
-            subprocess.run(["xdotool", "windowclose", found.stdout.splitlines()[0]], check=False)
+            # Audacity 3.4's welcome dialog ignores Return and closing it exits
+            # the application. Click its bottom-right “Get Started” button.
+            window = found.stdout.splitlines()[0]
+            geometry = subprocess.run(
+                ["xdotool", "getwindowgeometry", "--shell", window],
+                capture_output=True, text=True, check=True,
+            ).stdout
+            bounds = dict(line.split("=", 1) for line in geometry.splitlines() if "=" in line)
+            x = int(bounds["X"]) + int(bounds["WIDTH"]) - 80
+            y = int(bounds["Y"]) + int(bounds["HEIGHT"]) - 30
+            subprocess.run(["xdotool", "mousemove", "--sync", str(x), str(y), "click", "1"], check=True)
             break
         time.sleep(0.25)
 
