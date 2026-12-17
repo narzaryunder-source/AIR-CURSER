@@ -17,7 +17,14 @@ jobs:
       - name: Install the ARM64 editor and virtual desktop
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends audacity libasound2-plugins pulseaudio pulseaudio-utils xvfb xauth xdotool
+          sudo apt-get install -y --no-install-recommends audacity libasound2-plugins pulseaudio pulseaudio-utils xvfb xauth xdotool x11-utils
+      - name: Show editor session details
+        if: always()
+        run: |
+          ps -ef | grep -E 'audacity|xfce|Xvfb' | grep -v grep || true
+          ls -l /tmp/audacity_script_pipe.* || true
+          cat "$HOME/.config/audacity/audacity.cfg" || true
+          xwininfo -root -tree || true
       - name: Verify the packaged launcher and editor
         run: |
           set -eu
