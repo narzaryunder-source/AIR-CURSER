@@ -49,8 +49,9 @@ try:
             capture_output=True, text=True, check=False,
         )
         if found.returncode == 0 and found.stdout.strip():
-            subprocess.run(["xdotool", "windowactivate", "--sync", found.stdout.splitlines()[0]], check=False)
-            subprocess.run(["xdotool", "key", "Return"], check=False)
+            # Audacity 3.4's welcome dialog is not a standard focused button;
+            # Return can be ignored. Send a normal window close to this dialog.
+            subprocess.run(["xdotool", "windowclose", found.stdout.splitlines()[0]], check=False)
             break
         time.sleep(0.25)
 
