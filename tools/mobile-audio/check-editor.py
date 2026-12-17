@@ -40,6 +40,20 @@ uid = os.getuid()
 send = Path(f"/tmp/audacity_script_pipe.to.{uid}")
 receive = Path(f"/tmp/audacity_script_pipe.from.{uid}")
 try:
+    # Debian's first-run welcome dialog blocks initialization of modules until
+    # dismissed. CI uses a fresh HOME, so dismiss only this known first-run UI.
+    welcome_deadline = time.monotonic() + 35
+    while time.monotonic() < welcome_deadline and proc.poll() is None:
+        found = subprocess.run(
+            ["xdotool", "search", "--onlyvisible", "--name", "Welcome to Audacity"],
+            capture_output=True, text=True, check=False,
+        )
+        if found.returncode == 0 and found.stdout.strip():
+            subprocess.run(["xdotool", "windowactivate", "--sync", found.stdout.splitlines()[0]], check=False)
+            subprocess.run(["xdotool", "key", "Return"], check=False)
+            break
+        time.sleep(0.25)
+
     for i in range(90):
         if proc.poll() is not None:
             raise RuntimeError(f"Editor exited with status {proc.returncode}")
