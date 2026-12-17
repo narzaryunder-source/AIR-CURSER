@@ -49,17 +49,19 @@ try:
             capture_output=True, text=True, check=False,
         )
         if found.returncode == 0 and found.stdout.strip():
-            # Audacity 3.4's welcome dialog ignores Return and closing it exits
-            # the application. Click its bottom-right “Get Started” button.
             window = found.stdout.splitlines()[0]
-            geometry = subprocess.run(
-                ["xdotool", "getwindowgeometry", "--shell", window],
-                capture_output=True, text=True, check=True,
-            ).stdout
-            bounds = dict(line.split("=", 1) for line in geometry.splitlines() if "=" in line)
-            x = int(bounds["X"]) + int(bounds["WIDTH"]) - 80
-            y = int(bounds["Y"]) + int(bounds["HEIGHT"]) - 30
-            subprocess.run(["xdotool", "mousemove", "--sync", str(x), str(y), "click", "1"], check=True)
+            subprocess.run(["xdotool", "windowactivate", "--sync", window], check=False)
+            # Navigate the dialog's accessible controls. A fresh Audacity
+            # profile's “Get Started” action is a focusable control, but is not
+            # its default button; a blind Return or close would exit Audacity.
+            for _ in range(12):
+                subprocess.run(["xdotool", "key", "--clearmodifiers", "Tab", "Return"], check=False)
+                still_open = subprocess.run(
+                    ["xdotool", "search", "--onlyvisible", "--name", "Welcome to Audacity"],
+                    capture_output=True, text=True, check=False,
+                )
+                if still_open.returncode != 0:
+                    break
             break
         time.sleep(0.25)
 
